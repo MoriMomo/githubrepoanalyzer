@@ -20,7 +20,7 @@ import { ingestGitHubRepo } from "~/lib/github";
 import { formatErrorMessage, formatSize } from "~/lib/utils";
 import { Button, Badge, Tooltip } from "~/components/ui";
 
-interface SourceInputProps {
+export interface SourceInputProps {
   onScan: (
     rawText: string,
     sourceType?: "paste" | "github" | "file",

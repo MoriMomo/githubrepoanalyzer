@@ -1,7 +1,6 @@
 {
   "include": [
     "app/**/*",
-    "types/**/*",
     "test/**/*",
     ".react-router/types/**/*"
   ],

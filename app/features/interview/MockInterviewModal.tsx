@@ -1,7 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Flame,
-  X,
   Send,
   Loader2,
   Lightbulb,
@@ -11,9 +10,9 @@ import type { Bullet } from "~/types";
 import { usePuterStore } from "~/lib/puter";
 import { DEFAULT_AI_OPTIONS } from "~/lib/prompts";
 import { extractAIText, parseAIJson } from "~/lib/utils";
-import { Button, Badge, Card } from "~/components/ui";
+import { Button, Badge, Card, Modal } from "~/components/ui";
 
-interface MockInterviewModalProps {
+export interface MockInterviewModalProps {
   bullet: Bullet;
   model: string;
   onClose: () => void;
@@ -36,14 +35,6 @@ export function MockInterviewModal({
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
   const [showScript, setShowScript] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
 
   const handleEvaluate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -110,35 +101,15 @@ Return JSON ONLY:
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="bg-surface border border-border rounded-xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 relative max-h-[90vh] overflow-y-auto glow-card top-highlight">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border pb-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="p-1 rounded-md bg-warn/10 text-warn border border-warn/25">
-              <Flame className="w-4 h-4" />
-            </span>
-            <div>
-              <h3 className="font-display font-bold text-sm tracking-tight text-text">
-                Senior Interviewer Hotseat Simulator
-              </h3>
-              <p className="text-[10px] font-mono text-text-dim">
-                Simulate getting grilled by a Staff Engineer on this claim
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-text-dim hover:text-text p-1.5 rounded-md hover:bg-surface-2 transition cursor-pointer"
-            title="Close modal (Esc)"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        {/* The Claim Under Test */}
+    <Modal
+      title="Senior Interviewer Hotseat Simulator"
+      subtitle="Simulate getting grilled by a Staff Engineer on this claim"
+      icon={<Flame className="w-4 h-4" />}
+      iconClassName="bg-warn/10 text-warn border-warn/25"
+      onClose={onClose}
+      className="space-y-4"
+    >
+      {/* The Claim Under Test */}
         <Card variant="surface2" padding="sm" className="space-y-1 border-border">
           <span className="text-xs font-medium text-text-dim font-sans">
             Resume claim under test:
@@ -262,7 +233,6 @@ Return JSON ONLY:
             )}
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 }

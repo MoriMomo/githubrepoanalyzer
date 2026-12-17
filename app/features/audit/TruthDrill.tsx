@@ -10,7 +10,7 @@ import {
 import type { TruthDrillQuestion, Claim } from "~/types";
 import { Button, Badge, Card } from "~/components/ui";
 
-interface TruthDrillProps {
+export interface TruthDrillProps {
   questions: TruthDrillQuestion[];
   claims: Claim[];
   onSubmit: (answers: Record<string, string>) => void;

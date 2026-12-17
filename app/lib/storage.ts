@@ -13,6 +13,18 @@ function getStorage(): Storage | null {
   return null;
 }
 
+function getLocalSessionEntries(storage: Storage): Array<[string, string]> {
+  const entries: Array<[string, string]> = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key && key.startsWith(LOCAL_STORAGE_PREFIX)) {
+      const raw = storage.getItem(key);
+      if (raw) entries.push([key, raw]);
+    }
+  }
+  return entries;
+}
+
 /**
  * Universal Local-First Storage Adapter for Proof.
  * Allows anonymous guests to create, persist, and retrieve project sessions in localStorage,
@@ -115,16 +127,10 @@ export class SessionStorageAdapter {
     // 1. Gather all sessions from localStorage
     if (storage) {
       try {
-        for (let i = 0; i < storage.length; i++) {
-          const key = storage.key(i);
-          if (key && key.startsWith(LOCAL_STORAGE_PREFIX)) {
-            const raw = storage.getItem(key);
-            if (raw) {
-              const session = parseAIJson<ProjectSession>(raw);
-              if (session && session.id) {
-                sessionMap.set(session.id, session);
-              }
-            }
+        for (const [, raw] of getLocalSessionEntries(storage)) {
+          const session = parseAIJson<ProjectSession>(raw);
+          if (session && session.id) {
+            sessionMap.set(session.id, session);
           }
         }
       } catch (err) {
@@ -206,15 +212,9 @@ export class SessionStorageAdapter {
     let syncedCount = 0;
 
     try {
-      for (let i = 0; i < storage.length; i++) {
-        const key = storage.key(i);
-        if (key && key.startsWith(LOCAL_STORAGE_PREFIX)) {
-          const raw = storage.getItem(key);
-          if (raw) {
-            await puterKV.set(key, raw);
-            syncedCount++;
-          }
-        }
+      for (const [key, raw] of getLocalSessionEntries(storage)) {
+        await puterKV.set(key, raw);
+        syncedCount++;
       }
     } catch (err) {
       console.warn("Sync to cloud error:", err);

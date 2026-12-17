@@ -15,7 +15,7 @@ import { TraceabilityModal } from "./TraceabilityModal";
 import { extractMetricTokens, normalize } from "~/lib/grounding";
 import { Button, Badge, Card, Tooltip } from "~/components/ui";
 
-interface BulletCardProps {
+export interface BulletCardProps {
   bullet: Bullet;
   claims?: Claim[];
   drillAnswers?: Record<string, string>;

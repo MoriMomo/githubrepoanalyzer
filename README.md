@@ -157,9 +157,6 @@ proofcheck/
 │   ├── grounding.test.ts           # Anti-fabrication & §8 acceptance tests
 │   ├── parse.test.ts               # Step 1 deterministic parser tests
 │   └── pipeline.test.ts            # End-to-end integration test
-├── types/
-│   ├── index.d.ts                  # Core domain models (SignalSet, Claim, Bullet)
-│   └── puter.d.ts                  # Global window.puter typings
 └── docs/
     ├── ARCHITECTURE.md             # Product contract & source of truth
     └── BUILD_HANDOFF.md            # Implementation companion

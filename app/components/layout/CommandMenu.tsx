@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-interface CommandMenuProps {
+export interface CommandMenuProps {
   onExport?: (format: "latex" | "markdown" | "txt" | "json") => void;
   onCopyAll?: () => void;
   onMockInterview?: () => void;

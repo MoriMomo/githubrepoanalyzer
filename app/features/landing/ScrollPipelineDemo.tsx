@@ -8,8 +8,6 @@ import {
   ShieldCheck,
   Check,
   ArrowRight,
-  Terminal,
-  Sparkles,
 } from "lucide-react";
 
 if (typeof window !== "undefined") {
@@ -107,7 +105,7 @@ export function ScrollPipelineDemo() {
 
       if (!isDesktop) {
         // Mobile fallback: simple reveal on enter without scroll pinning
-        cardsRef.current.forEach((card, i) => {
+        cardsRef.current.forEach((card) => {
           if (!card) return;
           gsap.fromTo(
             card,

@@ -4,11 +4,17 @@
   "ignorePatterns": [
     "reference/**"
   ],
+  "typeAware": {
+    "enabled": true
+  },
   "duplicates": {
-    "minOccurrences": 3
+    "minOccurrences": 2
   },
   "rules": {
     "unused-dependencies": "warn",
+    "private-type-leaks": "warn",
+    "boundary-violation": "off",
+    "policy-violation": "off",
     "complexity-cyclomatic": "warn",
     "complexity-cognitive": "warn",
     "complexity-crap": "warn"

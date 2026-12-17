@@ -81,6 +81,19 @@ export interface BulletAuditReport {
  * Audits an existing or user-supplied bullet for interview failure risks:
  * detects ungrounded metrics and fluff buzzwords against the project's evidence corpus.
  */
+function findUngroundedMetrics(
+  hits: string[],
+  normalizedCorpus: string,
+  compactCorpus: string,
+): string[] {
+  return hits.filter((hit) => {
+    const isPresent =
+      normalizedCorpus.includes(hit.toLowerCase()) ||
+      compactCorpus.includes(normalize(hit));
+    return !isPresent;
+  });
+}
+
 export function auditBulletRisk(
   candidateBulletText: string,
   groundedCorpus: string,
@@ -92,14 +105,7 @@ export function auditBulletRisk(
   const normalizedCorpus = groundedCorpus.toLowerCase().replace(/\s+/g, " ");
   const compactCorpus = normalize(groundedCorpus);
 
-  const ungroundedHits = metricHits.filter((hit) => {
-    const normHit = normalize(hit);
-    const hitLower = hit.toLowerCase();
-    const isPresent =
-      normalizedCorpus.includes(hitLower) ||
-      compactCorpus.includes(normHit);
-    return !isPresent;
-  });
+  const ungroundedHits = findUngroundedMetrics(metricHits, normalizedCorpus, compactCorpus);
 
   const groundedHits = metricHits.filter((hit) => !ungroundedHits.includes(hit));
 
@@ -204,14 +210,7 @@ export function enforceGrounding(bullets: Bullet[], groundedCorpus: string): Bul
     const hits = extractMetricTokens(bullet.text);
     const inflatedTerms = detectEnterpriseInflation(bullet.text, groundedCorpus);
 
-    const ungroundedHits = hits.filter((hit) => {
-      const normHit = normalize(hit);
-      const hitLower = hit.toLowerCase();
-      const isPresent =
-        normalizedCorpus.includes(hitLower) ||
-        compactCorpus.includes(normHit);
-      return !isPresent;
-    });
+    const ungroundedHits = findUngroundedMetrics(hits, normalizedCorpus, compactCorpus);
 
     if (ungroundedHits.length === 0 && inflatedTerms.length === 0) {
       return bullet;

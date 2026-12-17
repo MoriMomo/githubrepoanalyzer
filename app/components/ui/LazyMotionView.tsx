@@ -1,7 +1,7 @@
 import * as React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-interface LazyMotionViewProps {
+export interface LazyMotionViewProps {
   children: React.ReactNode;
   animationKey?: string | number;
   className?: string;

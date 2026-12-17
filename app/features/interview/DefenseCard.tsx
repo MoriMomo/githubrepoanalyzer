@@ -12,7 +12,7 @@ import {
 import type { BulletDefense } from "~/types";
 import { MotionView, Tooltip } from "~/components/ui";
 
-interface DefenseCardProps {
+export interface DefenseCardProps {
   defense: BulletDefense;
 }
 

@@ -1,7 +1,7 @@
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Download, ChevronDown, FileText, Code2, FileCode } from "lucide-react";
 
-interface ExportDropdownProps {
+export interface ExportDropdownProps {
   onExportLatex: () => void;
   onExportMarkdown: () => void;
   onExportText: () => void;

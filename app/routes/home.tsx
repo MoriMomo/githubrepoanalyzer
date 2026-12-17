@@ -4,7 +4,6 @@ import {
   ShieldCheck,
   GitBranch,
   Sparkles,
-  HelpCircle,
   Lock,
   Terminal,
   Cpu,
@@ -15,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { generateUUID } from "~/lib/utils";
-import { Badge, Card, Dither, TerminalBootLoader } from "~/components/ui";
+import { Badge, Dither, TerminalBootLoader } from "~/components/ui";
 import {
   InteractiveCodeHero,
   InteractiveRealityCheckDemo,

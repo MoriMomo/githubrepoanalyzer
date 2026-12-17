@@ -67,6 +67,12 @@ export default function ProjectPage() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [rawPastedSource, setRawPastedSource] = useState("");
 
+  const requestAIJson = async <T,>(prompt: string): Promise<T | null> => {
+    const res = await ai.chat(prompt, { ...DEFAULT_AI_OPTIONS, model: selectedModel });
+    const rawAiText = extractAIText(res?.message?.content);
+    return rawAiText ? parseAIJson<T>(rawAiText) : null;
+  };
+
   // Compute grounded corpus for live anti-fabrication audits
   const activeSource = signals?.rawSource || rawPastedSource;
   const groundedCorpus =
@@ -186,18 +192,13 @@ export default function ProjectPage() {
       let resolvedQuestions: TruthDrillQuestion[] = [];
 
       try {
-        const prompt = buildStage1Prompt(extractedSignals);
-        const res = await ai.chat(prompt, { ...DEFAULT_AI_OPTIONS, model: selectedModel });
-        const rawAiText = extractAIText(res?.message?.content);
-        if (rawAiText) {
-          const parsed = parseAIJson<{
-            claims: Claim[];
-            questions: TruthDrillQuestion[];
-          }>(rawAiText);
-          if (parsed?.claims && parsed.claims.length > 0) {
-            resolvedClaims = parsed.claims;
-            resolvedQuestions = parsed.questions || [];
-          }
+        const parsed = await requestAIJson<{
+          claims: Claim[];
+          questions: TruthDrillQuestion[];
+        }>(buildStage1Prompt(extractedSignals));
+        if (parsed?.claims && parsed.claims.length > 0) {
+          resolvedClaims = parsed.claims;
+          resolvedQuestions = parsed.questions || [];
         }
       } catch (aiErr) {
         console.warn("Live AI chat unavailable, using architectural simulation", aiErr);
@@ -258,14 +259,11 @@ export default function ProjectPage() {
       let generatedBullets: Bullet[] = [];
 
       try {
-        const prompt = buildStage2Prompt(activeSignals, targetClaims, answers);
-        const res = await ai.chat(prompt, { ...DEFAULT_AI_OPTIONS, model: selectedModel });
-        const rawAiText = extractAIText(res?.message?.content);
-        if (rawAiText) {
-          const parsed = parseAIJson<Bullet[]>(rawAiText);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            generatedBullets = parsed;
-          }
+        const parsed = await requestAIJson<Bullet[]>(
+          buildStage2Prompt(activeSignals, targetClaims, answers),
+        );
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          generatedBullets = parsed;
         }
       } catch (aiErr) {
         console.warn("Live synthesis call unavailable, using simulation", aiErr);

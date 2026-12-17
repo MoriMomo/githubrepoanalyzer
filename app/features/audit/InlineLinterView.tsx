@@ -1,9 +1,9 @@
 import * as React from "react";
 import { Search, AlertTriangle, Flame } from "lucide-react";
-import { tokenizeForLinter, type LinterToken } from "./linterUtils";
+import { tokenizeForLinter } from "./linterUtils";
 
 
-interface InlineLinterViewProps {
+export interface InlineLinterViewProps {
   text: string;
   fluffHits?: string[];
   ungroundedHits?: string[];

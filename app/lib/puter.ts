@@ -36,7 +36,7 @@ declare global {
   }
 }
 
-interface PuterStore {
+export interface PuterStore {
   isLoading: boolean;
   error: string | null;
   puterReady: boolean;
@@ -82,19 +82,21 @@ const getPuter = (): typeof window.puter | null =>
   typeof window !== "undefined" && window.puter ? window.puter : null;
 
 export const usePuterStore = create<PuterStore>((set, get) => {
+  const buildAuthState = (user: PuterUser | null) => ({
+    user,
+    isAuthenticated: user !== null,
+    signIn: get().auth.signIn,
+    signOut: get().auth.signOut,
+    refreshUser: get().auth.refreshUser,
+    checkAuthStatus: get().auth.checkAuthStatus,
+    getUser: () => user,
+  });
+
   const setError = (msg: string) => {
     set({
       error: msg,
       isLoading: false,
-      auth: {
-        user: null,
-        isAuthenticated: false,
-        signIn: get().auth.signIn,
-        signOut: get().auth.signOut,
-        refreshUser: get().auth.refreshUser,
-        checkAuthStatus: get().auth.checkAuthStatus,
-        getUser: get().auth.getUser,
-      },
+      auth: buildAuthState(null),
     });
   };
 
@@ -112,29 +114,13 @@ export const usePuterStore = create<PuterStore>((set, get) => {
       if (isSignedIn) {
         const user = await puter.auth.getUser();
         set({
-          auth: {
-            user,
-            isAuthenticated: true,
-            signIn: get().auth.signIn,
-            signOut: get().auth.signOut,
-            refreshUser: get().auth.refreshUser,
-            checkAuthStatus: get().auth.checkAuthStatus,
-            getUser: () => user,
-          },
+          auth: buildAuthState(user),
           isLoading: false,
         });
         return true;
       } else {
         set({
-          auth: {
-            user: null,
-            isAuthenticated: false,
-            signIn: get().auth.signIn,
-            signOut: get().auth.signOut,
-            refreshUser: get().auth.refreshUser,
-            checkAuthStatus: get().auth.checkAuthStatus,
-            getUser: () => null,
-          },
+          auth: buildAuthState(null),
           isLoading: false,
         });
         return false;
@@ -176,15 +162,7 @@ export const usePuterStore = create<PuterStore>((set, get) => {
     try {
       await puter.auth.signOut();
       set({
-        auth: {
-          user: null,
-          isAuthenticated: false,
-          signIn: get().auth.signIn,
-          signOut: get().auth.signOut,
-          refreshUser: get().auth.refreshUser,
-          checkAuthStatus: get().auth.checkAuthStatus,
-          getUser: () => null,
-        },
+        auth: buildAuthState(null),
         isLoading: false,
       });
     } catch (err) {
@@ -205,15 +183,7 @@ export const usePuterStore = create<PuterStore>((set, get) => {
     try {
       const user = await puter.auth.getUser();
       set({
-        auth: {
-          user,
-          isAuthenticated: true,
-          signIn: get().auth.signIn,
-          signOut: get().auth.signOut,
-          refreshUser: get().auth.refreshUser,
-          checkAuthStatus: get().auth.checkAuthStatus,
-          getUser: () => user,
-        },
+        auth: buildAuthState(user),
         isLoading: false,
       });
     } catch (err) {

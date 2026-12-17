@@ -36,3 +36,7 @@ Thumbs.db
 
 # Agent Learning Notes
 .vibe-wise/
+
+# Python bytecode
+__pycache__/
+*.pyc

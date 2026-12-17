@@ -13,7 +13,7 @@ import {
 import type { SignalSet } from "~/types";
 import { Badge } from "~/components/ui";
 
-interface StackBadgesProps {
+export interface StackBadgesProps {
   signals: SignalSet;
 }
 
