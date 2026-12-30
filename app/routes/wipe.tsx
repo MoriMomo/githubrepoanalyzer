@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router";
 import { AlertTriangle, Trash2, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
-import { usePuterStore } from "~/lib/puter";
+import { useAuthStore } from "~/lib/auth";
+import { SessionStorageAdapter } from "~/lib/storage";
 import { Button, Badge, Card } from "~/components/ui";
 import { Navbar } from "~/components/layout";
 
 export default function WipePage() {
-  const { kv, auth, puterReady } = usePuterStore();
-  const [sessionKeys, setSessionKeys] = useState<string[]>([]);
+  const { isAuthenticated, refreshUser } = useAuthStore();
+  const [sessionCount, setSessionCount] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isWiping, setIsWiping] = useState(false);
   const [wipeReport, setWipeReport] = useState<string | null>(null);
@@ -15,58 +16,36 @@ export default function WipePage() {
   useEffect(() => {
     let isCancelled = false;
 
-    async function fetchKeys() {
-      if (!puterReady || !auth.isAuthenticated) {
-        if (!isCancelled) setIsLoading(false);
-        return;
-      }
+    async function loadCount() {
       try {
-        const items = await kv.list("proof:session:*", false);
-        if (Array.isArray(items) && !isCancelled) {
-          setSessionKeys(items as string[]);
-        }
+        const list = await SessionStorageAdapter.listSessions(isAuthenticated);
+        if (!isCancelled) setSessionCount(list.length);
       } catch (err) {
-        if (!isCancelled) {
-          console.error("Failed to list keys", err);
-        }
+        if (!isCancelled) console.error("Failed to count sessions", err);
       } finally {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
+        if (!isCancelled) setIsLoading(false);
       }
     }
 
-    fetchKeys();
+    loadCount();
     return () => {
       isCancelled = true;
     };
-  }, [puterReady, auth.isAuthenticated, kv]);
+  }, [isAuthenticated]);
 
   const handleWipe = async () => {
     setIsWiping(true);
     setWipeReport(null);
 
     try {
-      // 1. Delete all individual session keys using Promise.allSettled
-      const deletePromises = sessionKeys.map((key) => kv.delete(key));
-      const results = await Promise.allSettled(deletePromises);
-
-      const fulfilled = results.filter((r) => r.status === "fulfilled").length;
-      const rejected = results.filter((r) => r.status === "rejected").length;
-
-      // 2. Perform kv.flush()
-      try {
-        await kv.flush();
-      } catch (flushErr) {
-        console.warn("kv.flush() had an issue", flushErr);
+      const purged = await SessionStorageAdapter.wipeAllSessions(isAuthenticated);
+      if (isAuthenticated) {
+        await refreshUser();
       }
-
       setWipeReport(
-        `Reset complete. Purged ${fulfilled} session keys from Puter KV${
-          rejected > 0 ? ` (${rejected} failed)` : ""
-        }.`,
+        `Reset complete. Purged ${purged} saved ${purged === 1 ? "project" : "projects"} from ${isAuthenticated ? "cloud & browser storage" : "local browser storage"}.`,
       );
-      setSessionKeys([]);
+      setSessionCount(0);
     } catch (err) {
       setWipeReport(`Wipe encountered an error: ${String(err)}`);
     } finally {
@@ -76,34 +55,37 @@ export default function WipePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-text">
-      {/* Top Floating Pure Notch Navbar */}
       <Navbar mode="app" />
 
-      {/* Main Container */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 pt-24">
-        <Card variant="default" padding="lg" className="max-w-md w-full space-y-5 border-border rounded-xl shadow-2xl">
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 py-12">
+        <Card
+          variant="default"
+          padding="lg"
+          className="max-w-md w-full space-y-5 rounded-xl"
+        >
           <div className="space-y-2">
             <Badge variant="flag" size="sm">
-              <AlertTriangle className="w-3 h-3" />
-              <span>Danger Zone</span>
+              <AlertTriangle className="w-3 h-3 stroke-[1.5]" />
+              <span>Danger zone</span>
             </Badge>
-            <h1 className="font-display text-xl sm:text-2xl font-bold text-text">
-              Reset Proof Cloud Data
+            <h1 className="font-display text-xl sm:text-2xl font-medium text-text">
+              Reset Proof project data
             </h1>
             <p className="text-xs text-text-dim leading-relaxed font-sans">
-              This operation permanently wipes all saved project sessions and cached Truth Drill answers from your Puter KV cloud store.
+              This operation permanently wipes all saved project sessions and cached Truth Drill answers from{" "}
+              {isAuthenticated ? "your cloud database and browser" : "this browser"}.
             </p>
           </div>
 
-          <Card variant="surface2" padding="md" className="space-y-2 text-xs border-border">
+          <Card variant="surface2" padding="md" className="space-y-2 text-xs">
             <div className="flex justify-between items-center text-text">
-              <span>Detected saved sessions:</span>
-              <span className="font-mono font-bold text-flag">
-                {isLoading ? "Counting..." : sessionKeys.length}
+              <span>Detected saved projects</span>
+              <span className="font-mono font-medium text-flag tabular-nums">
+                {isLoading ? "Counting..." : sessionCount}
               </span>
             </div>
             <p className="text-text-dim text-[11px] leading-relaxed">
-              This action cannot be undone. All resume bullets and interview defense scripts in your Puter KV will be permanently purged.
+              This action cannot be undone. All resume bullets and interview defense scripts will be permanently purged.
             </p>
           </Card>
 
@@ -128,17 +110,17 @@ export default function WipePage() {
               variant="destructive"
               size="md"
               onClick={handleWipe}
-              disabled={isWiping || isLoading || sessionKeys.length === 0}
+              disabled={isWiping || isLoading || sessionCount === 0}
             >
               {isWiping ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Purging KV...</span>
+                  <span>Purging...</span>
                 </>
               ) : (
                 <>
                   <Trash2 className="w-3.5 h-3.5" />
-                  <span>Confirm & Purge</span>
+                  <span>Confirm &amp; Purge</span>
                 </>
               )}
             </Button>

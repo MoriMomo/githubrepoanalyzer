@@ -2,21 +2,9 @@ import type { SignalSet, Claim } from "~/types";
 
 /**
  * Single source of truth for the default AI model.
- * Defaults to gpt-5-mini with reasoning_effort: "low" & verbosity: "low"
- * for fast, low-cost, strictly constrained JSON extraction.
+ * Defaults to gpt-4o-mini for fast, low-cost, strictly constrained JSON extraction.
  */
-export const MODEL = "gpt-5-mini";
-
-/**
- * Tuned efficiency levers for Proof's structured extraction calls.
- * - reasoning_effort: "low" prevents unneeded thinking overhead on constrained JSON tasks.
- * - verbosity: "low" strips conversational fluff and preamble.
- */
-export const DEFAULT_AI_OPTIONS: PuterChatOptions = {
-  temperature: 0.2,
-  reasoning_effort: "low",
-  verbosity: "low",
-};
+export const MODEL = "gpt-4o-mini";
 
 export interface ModelOption {
   id: string;
@@ -28,39 +16,39 @@ export interface ModelOption {
 
 export const AVAILABLE_MODELS: ModelOption[] = [
   {
-    id: "gpt-5-mini",
-    name: "GPT-5 Mini (Recommended Default)",
+    id: "gpt-4o-mini",
+    name: "GPT-4o Mini (Default)",
     vendor: "OpenAI",
-    description: "Fastest JSON extraction with low reasoning overhead & zero fluff",
+    description: "Fast JSON extraction with low cost and strict schema adherence",
     tier: "fast",
   },
   {
-    id: "alibaba:qwen/qwen-max",
-    name: "Qwen Max (Top Non-OpenAI)",
-    vendor: "Alibaba",
-    description: "High constraint obedience & proven structured output discipline",
-    tier: "fast",
-  },
-  {
-    id: "gemini-3.6-flash",
-    name: "Gemini 3.6 Flash",
-    vendor: "Google",
-    description: "Sub-second multi-signal parsing and instant claim structuring",
-    tier: "fast",
-  },
-  {
-    id: "claude-haiku-5-5",
-    name: "Claude Haiku 5.5",
-    vendor: "Anthropic",
-    description: "Fast high-precision technical wording and nuance",
-    tier: "fast",
-  },
-  {
-    id: "claude-opus-4-8",
-    name: "Claude Opus 4.8",
-    vendor: "Anthropic",
-    description: "Deepest technical interview defense scripts for complex distributed architectures",
+    id: "gpt-4o",
+    name: "GPT-4o",
+    vendor: "OpenAI",
+    description: "Flagship OpenAI synthesis for complex multi-service architectures",
     tier: "flagship",
+  },
+  {
+    id: "gemini-2.5-flash",
+    name: "Gemini 2.5 Flash",
+    vendor: "Google",
+    description: "Fast multi-signal parsing and structured claim extraction",
+    tier: "fast",
+  },
+  {
+    id: "claude-sonnet-4-20250514",
+    name: "Claude Sonnet 4",
+    vendor: "Anthropic",
+    description: "High-precision technical wording and interview defense scripts",
+    tier: "flagship",
+  },
+  {
+    id: "openrouter/auto",
+    name: "OpenRouter Auto",
+    vendor: "OpenRouter",
+    description: "Unified router across OpenAI, Anthropic, Google, and Qwen",
+    tier: "fast",
   },
 ];
 

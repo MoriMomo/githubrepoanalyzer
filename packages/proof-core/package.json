@@ -1,0 +1,37 @@
+{
+  "name": "@proofcheck/core",
+  "version": "0.1.0",
+  "description": "Open-source deterministic repository parser, GitHub CDN/API adapter, and anti-fabrication resume bullet linter.",
+  "license": "MIT",
+  "type": "module",
+  "private": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
+    }
+  },
+  "bin": {
+    "proofcheck": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "keywords": [
+    "resume",
+    "github",
+    "anti-fabrication",
+    "ast",
+    "cli",
+    "developer-tools"
+  ]
+}

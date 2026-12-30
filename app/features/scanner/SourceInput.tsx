@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
+import { Link } from "react-router";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 import {
@@ -17,6 +18,8 @@ import {
   Trash2,
 } from "lucide-react";
 import { ingestGitHubRepo } from "~/lib/github";
+import { api } from "~/lib/api";
+import { useAuthStore } from "~/lib/auth";
 import { formatErrorMessage, formatSize } from "~/lib/utils";
 import { Button, Badge, Tooltip } from "~/components/ui";
 
@@ -27,6 +30,7 @@ export interface SourceInputProps {
     sourceRef?: string,
   ) => void;
   isLoading: boolean;
+  initialRepoUrl?: string;
 }
 
 interface LoadedFileMeta {
@@ -138,9 +142,19 @@ Modern SaaS subscription management and invoicing portal.
   },
 ];
 
-export function SourceInput({ onScan, isLoading }: SourceInputProps) {
-  const [activeTab, setActiveTab] = useState<"paste" | "upload" | "github">("paste");
-  const [githubUrl, setGithubUrl] = useState("");
+export function SourceInput({ onScan, isLoading, initialRepoUrl }: SourceInputProps) {
+  const { user } = useAuthStore();
+  const [activeTab, setActiveTab] = useState<"paste" | "upload" | "github">(
+    initialRepoUrl ? "github" : "paste",
+  );
+  const [githubUrl, setGithubUrl] = useState(initialRepoUrl || "");
+
+  useEffect(() => {
+    if (initialRepoUrl) {
+      setGithubUrl(initialRepoUrl);
+      setActiveTab("github");
+    }
+  }, [initialRepoUrl]);
   const [pasteContent, setPasteContent] = useState("");
   const [loadedFileMeta, setLoadedFileMeta] = useState<LoadedFileMeta | null>(null);
   const [isFetchingGithub, setIsFetchingGithub] = useState(false);
@@ -191,9 +205,14 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
     setIsFetchingGithub(true);
 
     try {
-      const result = await ingestGitHubRepo(githubUrl);
+      let result;
+      try {
+        result = await api.ingestGitHub(githubUrl);
+      } catch {
+        result = await ingestGitHubRepo(githubUrl);
+      }
       onScan(result.rawSource, "github", result.repoRef);
-      toast.success(`Ingested ${result.repoRef} via GitHub CDN`);
+      toast.success(`Ingested ${result.repoRef}`);
     } catch (err) {
       const msg = formatErrorMessage(err);
       setGithubError(
@@ -232,44 +251,44 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
     : 0;
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-5 sm:p-6 space-y-5 glow-card top-highlight">
+    <div className="rounded-xl border border-border bg-surface p-5 sm:p-6 space-y-5">
       {/* Tab Switcher & Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-        <div className="flex items-center gap-1.5 p-0.5 rounded-md bg-surface-2 border border-border">
+        <div className="flex flex-wrap items-center gap-1 p-0.5 rounded-md bg-surface-2 border border-border">
           <button
             type="button"
             onClick={() => setActiveTab("paste")}
-            className={`px-3 py-1.5 rounded text-xs font-mono transition flex items-center gap-2 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded text-xs font-mono transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "paste"
                 ? "bg-surface text-accent font-semibold shadow-xs border border-border"
                 : "text-text-dim hover:text-text"
             }`}
           >
-            <FileText className="w-3.5 h-3.5" />
+            <FileText className="w-3.5 h-3.5 shrink-0" />
             <span>Spec Editor</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("upload")}
-            className={`px-3 py-1.5 rounded text-xs font-mono transition flex items-center gap-2 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded text-xs font-mono transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "upload"
                 ? "bg-surface text-accent font-semibold shadow-xs border border-border"
                 : "text-text-dim hover:text-text"
             }`}
           >
-            <Upload className="w-3.5 h-3.5" />
-            <span>Drop / Upload File</span>
+            <Upload className="w-3.5 h-3.5 shrink-0" />
+            <span>Upload File</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("github")}
-            className={`px-3 py-1.5 rounded text-xs font-mono transition flex items-center gap-2 cursor-pointer ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded text-xs font-mono transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
               activeTab === "github"
                 ? "bg-surface text-accent font-semibold shadow-xs border border-border"
                 : "text-text-dim hover:text-text"
             }`}
           >
-            <FolderGit2 className="w-3.5 h-3.5" />
+            <FolderGit2 className="w-3.5 h-3.5 shrink-0" />
             <span>GitHub CDN</span>
           </button>
         </div>
@@ -291,7 +310,7 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
             1-click instant audit
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 gap-2">
           {SHOWCASES.map((sc) => (
             <Tooltip
               key={sc.title}
@@ -302,17 +321,17 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
                 type="button"
                 onClick={() => handleSelectShowcase(sc.content, sc.title)}
                 disabled={isLoading || isFetchingGithub}
-                className="w-full p-2.5 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border hover:border-accent/40 text-left transition flex flex-col gap-0.5 cursor-pointer disabled:opacity-50 group"
+                className="w-full p-2.5 rounded-lg bg-surface-2 hover:bg-surface-3 border border-border hover:border-accent/40 text-left transition flex flex-col gap-1 cursor-pointer disabled:opacity-50 group"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-xs text-text group-hover:text-accent transition">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-xs text-text group-hover:text-accent transition-colors">
                     {sc.title}
                   </span>
-                  <span className="text-[9px] font-mono text-accent/80 bg-accent/10 px-1 py-0.2 rounded">
+                  <span className="text-[11px] font-mono text-accent bg-accent/10 px-1.5 py-0.5 rounded shrink-0">
                     {sc.badge}
                   </span>
                 </div>
-                <span className="text-text-dim font-mono text-[10px] truncate">
+                <span className="text-text-dim font-mono text-[11px] leading-snug">
                   {sc.tag}
                 </span>
               </button>
@@ -363,11 +382,11 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
       {activeTab === "paste" && (
         <form onSubmit={handleContentSubmit} className="space-y-3.5">
           <div className="space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label className="block text-xs font-semibold text-text font-display">
                 Architecture Spec / README.md Content
               </label>
-              <div className="flex items-center gap-2 text-[10px] font-mono text-text-dim">
+              <div className="flex items-center gap-2 text-[10px] font-mono text-text-dim whitespace-nowrap shrink-0">
                 <span>{lineCount} lines</span>
                 <span>&bull;</span>
                 <span>{pasteContent.length} chars</span>
@@ -451,8 +470,8 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Scan Architecture</span>
+                  <Sparkles className="w-3.5 h-3.5 stroke-[1.5]" />
+                  <span>Scan architecture</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </>
               )}
@@ -466,12 +485,12 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
         <div className="space-y-4">
           <div
             {...getRootProps()}
-            className={`rounded-xl border-2 border-dashed p-8 sm:p-10 text-center cursor-pointer transition-all flex flex-col items-center justify-center gap-3.5 select-none ${
+            className={`rounded-xl border border-dashed p-8 sm:p-10 text-center cursor-pointer transition-colors flex flex-col items-center justify-center gap-3.5 select-none ${
               isDragActive
-                ? "border-accent bg-accent/10 scale-[1.01]"
+                ? "border-accent bg-accent/10"
                 : isDragReject
                   ? "border-flag bg-flag/10"
-                  : "border-border hover:border-accent/60 bg-surface-2/40 hover:bg-surface-2/80"
+                  : "border-border hover:border-border-strong bg-surface-2/40 hover:bg-surface-2/80"
             }`}
           >
             <input {...getInputProps()} />
@@ -546,8 +565,18 @@ export function SourceInput({ onScan, isLoading }: SourceInputProps) {
               />
             </div>
             <p className="text-[11px] text-text-dim leading-relaxed font-sans">
-              Proof fetches README and dependency manifests directly via raw GitHub CDN (bypassing API rate limits) without downloading git history or cloning large binaries.
+              Proof fetches README and dependency manifests via raw GitHub CDN (or your encrypted GitHub PAT for private repos) without cloning git history.
             </p>
+            <div className="text-[11px] font-mono text-text-dim flex items-center justify-between pt-1">
+              <span>
+                {user?.hasGithubToken
+                  ? "Encrypted GitHub PAT connected (private repos enabled)"
+                  : "Public repos only (connect PAT in Settings for private repos)"}
+              </span>
+              <Link to="/settings" className="text-accent hover:underline">
+                Settings &rarr;
+              </Link>
+            </div>
           </div>
 
           <div className="pt-2 flex justify-end">

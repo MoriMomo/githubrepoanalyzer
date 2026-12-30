@@ -44,7 +44,7 @@ export function StackBadges({ signals }: StackBadgesProps) {
             <Cpu className="w-3.5 h-3.5 text-accent" />
             <span>Detected stack</span>
           </div>
-          <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
+          <span className="text-[11px] font-mono text-ok bg-ok/10 px-2 py-0.5 rounded border border-ok/25">
             Verified from AST
           </span>
         </div>
@@ -67,19 +67,19 @@ export function StackBadges({ signals }: StackBadgesProps) {
             ))}
             {stack.databases.map((db) => (
               <Badge key={db} variant="neutral" size="md">
-                <Database className="w-3 h-3 text-emerald-400" />
+                <Database className="w-3 h-3 text-ok" />
                 <span>{db}</span>
               </Badge>
             ))}
             {stack.caches.map((c) => (
               <Badge key={c} variant="neutral" size="md">
-                <Box className="w-3 h-3 text-amber-400" />
+                <Box className="w-3 h-3 text-warn" />
                 <span>{c}</span>
               </Badge>
             ))}
             {stack.externalApis.map((api) => (
               <Badge key={api} variant="neutral" size="md">
-                <Workflow className="w-3 h-3 text-purple-400" />
+                <Workflow className="w-3 h-3 text-accent" />
                 <span>{api}</span>
               </Badge>
             ))}
@@ -98,7 +98,7 @@ export function StackBadges({ signals }: StackBadgesProps) {
           <span>Infrastructure footprint</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {presenceItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -107,17 +107,17 @@ export function StackBadges({ signals }: StackBadgesProps) {
                 className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs font-mono transition-colors ${
                   item.active
                     ? "bg-surface-2 border-border text-text shadow-xs"
-                    : "bg-surface/30 border-border/40 text-text-dim/40"
+                    : "bg-surface/70 border-border text-text-muted"
                 }`}
               >
                 {item.active ? (
                   <CheckCircle2 className="w-3.5 h-3.5 text-ok shrink-0" />
                 ) : (
-                  <XCircle className="w-3.5 h-3.5 text-text-dim/30 shrink-0" />
+                  <XCircle className="w-3.5 h-3.5 text-text-muted shrink-0" />
                 )}
                 <Icon
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    item.active ? "text-accent" : "text-text-dim/30"
+                    item.active ? "text-accent" : "text-text-muted"
                   }`}
                 />
                 <span className="truncate text-[11px]">{item.label}</span>

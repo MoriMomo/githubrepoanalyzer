@@ -31,12 +31,12 @@ export function InlineLinterView({
           <span>Inline AST Linter Analysis</span>
         </span>
         <div className="flex items-center gap-3 text-[10px]">
-          <span className="inline-flex items-center gap-1 text-red-300 font-medium">
-            <span className="w-2.5 h-0.5 bg-red-400 inline-block border-b border-dashed border-red-300" />
+          <span className="inline-flex items-center gap-1 text-flag font-medium">
+            <span className="w-2.5 h-0.5 bg-flag inline-block border-b border-dashed border-flag" />
             Unverified Metric
           </span>
-          <span className="inline-flex items-center gap-1 text-amber-300 font-medium">
-            <span className="w-2.5 h-0.5 bg-amber-400 inline-block" />
+          <span className="inline-flex items-center gap-1 text-warn font-medium">
+            <span className="w-2.5 h-0.5 bg-warn inline-block" />
             AI Fluff Verb
           </span>
         </div>
@@ -49,7 +49,7 @@ export function InlineLinterView({
             return (
               <mark
                 key={tokenKey}
-                className="bg-amber-500/15 text-amber-300 border-b-2 border-amber-400/80 px-1 py-0.5 rounded-xs not-italic font-mono font-medium mx-0.5"
+                className="bg-warn/15 text-warn border-b-2 border-warn/80 px-1 py-0.5 rounded-xs not-italic font-mono font-medium mx-0.5"
                 title="Banned AI fluff verb"
               >
                 {token.text}
@@ -60,7 +60,7 @@ export function InlineLinterView({
             return (
               <mark
                 key={tokenKey}
-                className="bg-red-500/15 text-red-300 border-b-2 border-dashed border-red-400 px-1 py-0.5 rounded-xs not-italic font-mono font-medium mx-0.5"
+                className="bg-flag/15 text-flag border-b-2 border-dashed border-flag px-1 py-0.5 rounded-xs not-italic font-mono font-medium mx-0.5"
                 title="Ungrounded metric without source proof"
               >
                 {token.text}
@@ -74,20 +74,20 @@ export function InlineLinterView({
       {hasIssues ? (
         <div className="flex flex-wrap items-center gap-3 text-[10px] font-mono pt-0.5">
           {ungroundedHits.length > 0 && (
-            <span className="text-red-400 flex items-center gap-1">
+            <span className="text-flag flex items-center gap-1">
               <AlertTriangle className="w-3 h-3 shrink-0" />
               <span>{ungroundedHits.length} unverified metric{ungroundedHits.length > 1 ? "s" : ""}</span>
             </span>
           )}
           {fluffHits.length > 0 && (
-            <span className="text-amber-400 flex items-center gap-1">
+            <span className="text-warn flex items-center gap-1">
               <Flame className="w-3 h-3 shrink-0" />
               <span>{fluffHits.length} fluff buzzword{fluffHits.length > 1 ? "s" : ""}</span>
             </span>
           )}
         </div>
       ) : (
-        <div className="text-[10px] font-mono text-emerald-400 pt-0.5">
+        <div className="text-[10px] font-mono text-ok pt-0.5">
           ✓ No ungrounded metrics or banned fluff detected in current bullet.
         </div>
       )}

@@ -1,4 +1,5 @@
 import type { ProjectSession } from "~/types";
+import { api, ApiError } from "./api";
 import { parseAIJson } from "./utils";
 
 const LOCAL_STORAGE_PREFIX = "proof:session:";
@@ -26,25 +27,34 @@ function getLocalSessionEntries(storage: Storage): Array<[string, string]> {
 }
 
 /**
- * Universal Local-First Storage Adapter for Proof.
- * Allows anonymous guests to create, persist, and retrieve project sessions in localStorage,
- * while automatically syncing with Puter KV cloud storage when authenticated.
+ * Local-First + Cloud SQLite Storage Adapter for Proof.
+ * Guests persist in localStorage; authenticated users sync with `/api/projects`.
  */
 export class SessionStorageAdapter {
-  /**
-   * Retrieves a single project session by ID.
-   * Checks localStorage first, then Puter KV if authenticated.
-   */
   static async getSession(
     id: string,
-    puterKV?: { get: (key: string) => Promise<string | null | undefined> },
     isAuthenticated = false,
   ): Promise<ProjectSession | null> {
     if (!id || id === "new") return null;
 
     const storage = getStorage();
 
-    // 1. Try localStorage
+    if (isAuthenticated) {
+      try {
+        const { session } = await api.getProject(id);
+        if (session && storage) {
+          storage.setItem(`${LOCAL_STORAGE_PREFIX}${id}`, JSON.stringify(session));
+        }
+        return session;
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 404) {
+          // Fall through to localStorage in case user just created locally before sync
+        } else {
+          console.warn("Cloud project read error:", err);
+        }
+      }
+    }
+
     if (storage) {
       try {
         const localRaw = storage.getItem(`${LOCAL_STORAGE_PREFIX}${id}`);
@@ -57,130 +67,58 @@ export class SessionStorageAdapter {
       }
     }
 
-    // 2. Try Puter KV if authenticated
-    if (isAuthenticated && puterKV) {
-      try {
-        const cloudRaw = await puterKV.get(`${LOCAL_STORAGE_PREFIX}${id}`);
-        if (cloudRaw) {
-          const parsed = parseAIJson<ProjectSession>(cloudRaw);
-          if (parsed && parsed.id) {
-            // Cache back into localStorage for offline speed
-            if (typeof window !== "undefined") {
-              window.localStorage.setItem(`${LOCAL_STORAGE_PREFIX}${id}`, JSON.stringify(parsed));
-            }
-            return parsed;
-          }
-        }
-      } catch (err) {
-        console.warn("Puter KV read error:", err);
-      }
-    }
-
     return null;
   }
 
-  /**
-   * Persists a project session.
-   * Always writes to localStorage (for instant zero-auth guest resilience),
-   * and asynchronously writes to Puter KV if authenticated.
-   */
   static async saveSession(
     session: ProjectSession,
-    puterKV?: { set: (key: string, value: string) => Promise<boolean | undefined> },
     isAuthenticated = false,
   ): Promise<void> {
     if (!session || !session.id) return;
 
-    const payload = JSON.stringify(session);
     const storage = getStorage();
-
-    // 1. Always write to localStorage
     if (storage) {
       try {
-        storage.setItem(`${LOCAL_STORAGE_PREFIX}${session.id}`, payload);
+        storage.setItem(`${LOCAL_STORAGE_PREFIX}${session.id}`, JSON.stringify(session));
       } catch (err) {
         console.warn("LocalStorage write error:", err);
       }
     }
 
-    // 2. Write to Puter KV if authenticated
-    if (isAuthenticated && puterKV) {
-      try {
-        await puterKV.set(`${LOCAL_STORAGE_PREFIX}${session.id}`, payload);
-      } catch (err) {
-        console.warn("Puter KV write error:", err);
+    if (isAuthenticated) {
+      const { session: saved } = await api.saveProject(session);
+      if (saved && storage) {
+        storage.setItem(`${LOCAL_STORAGE_PREFIX}${session.id}`, JSON.stringify(saved));
       }
     }
   }
 
-  /**
-   * Lists all sessions across local storage and Puter KV.
-   * Merges and deduplicates sessions by ID.
-   */
-  static async listSessions(
-    puterKV?: { list: (pattern: string, returnValues?: boolean) => Promise<unknown> },
-    isAuthenticated = false,
-  ): Promise<ProjectSession[]> {
-    const sessionMap = new Map<string, ProjectSession>();
+  static async listSessions(isAuthenticated = false): Promise<ProjectSession[]> {
     const storage = getStorage();
 
-    // 1. Gather all sessions from localStorage
+    if (isAuthenticated) {
+      try {
+        const { sessions } = await api.listProjects();
+        return sessions;
+      } catch (err) {
+        console.warn("Cloud project list error:", err);
+      }
+    }
+
+    const result: ProjectSession[] = [];
     if (storage) {
-      try {
-        for (const [, raw] of getLocalSessionEntries(storage)) {
-          const session = parseAIJson<ProjectSession>(raw);
-          if (session && session.id) {
-            sessionMap.set(session.id, session);
-          }
+      for (const [, raw] of getLocalSessionEntries(storage)) {
+        const parsed = parseAIJson<ProjectSession>(raw);
+        if (parsed && parsed.id) {
+          result.push(parsed);
         }
-      } catch (err) {
-        console.warn("LocalStorage list error:", err);
       }
     }
-
-    // 2. If authenticated, fetch from Puter KV and merge
-    if (isAuthenticated && puterKV) {
-      try {
-        const rawItems = await puterKV.list(`${LOCAL_STORAGE_PREFIX}*`, true);
-        if (Array.isArray(rawItems)) {
-          for (const item of rawItems) {
-            const val = typeof item === "string" ? item : (item as { value?: string })?.value;
-            if (val) {
-              const parsed = parseAIJson<ProjectSession>(val);
-              if (parsed && parsed.id) {
-                // If cloud version is newer or not in local, use it
-                const existing = sessionMap.get(parsed.id);
-                const parsedTime = parsed.updatedAt || parsed.createdAt || 0;
-                const existingTime = existing?.updatedAt || existing?.createdAt || 0;
-                if (!existing || parsedTime >= existingTime) {
-                  sessionMap.set(parsed.id, parsed);
-                  // Cache in localStorage
-                  if (storage) {
-                    storage.setItem(`${LOCAL_STORAGE_PREFIX}${parsed.id}`, JSON.stringify(parsed));
-                  }
-                }
-              }
-            }
-          }
-        }
-      } catch (err) {
-        console.warn("Puter KV list error:", err);
-      }
-    }
-
-    const result = Array.from(sessionMap.values());
     result.sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0));
     return result;
   }
 
-  /**
-   * Deletes a session from both localStorage and Puter KV.
-   */
-  static async deleteSession(
-    id: string,
-    puterKV?: { delete: (key: string) => Promise<boolean | undefined> },
-    isAuthenticated = false,
-  ): Promise<void> {
+  static async deleteSession(id: string, isAuthenticated = false): Promise<void> {
     if (!id) return;
     const storage = getStorage();
 
@@ -192,34 +130,45 @@ export class SessionStorageAdapter {
       }
     }
 
-    if (isAuthenticated && puterKV) {
-      try {
-        await puterKV.delete(`${LOCAL_STORAGE_PREFIX}${id}`);
-      } catch (err) {
-        console.warn("Puter KV delete error:", err);
-      }
+    if (isAuthenticated) {
+      await api.deleteProject(id);
     }
   }
 
-  /**
-   * Syncs all local-only guest sessions into Puter KV once the user authenticates.
-   */
-  static async syncLocalToCloud(
-    puterKV: { set: (key: string, value: string) => Promise<boolean | undefined> },
-  ): Promise<number> {
+  static async wipeAllSessions(isAuthenticated = false): Promise<number> {
     const storage = getStorage();
-    if (!storage || !puterKV) return 0;
-    let syncedCount = 0;
+    let count = 0;
 
-    try {
-      for (const [key, raw] of getLocalSessionEntries(storage)) {
-        await puterKV.set(key, raw);
-        syncedCount++;
+    if (storage) {
+      const keys = getLocalSessionEntries(storage).map(([k]) => k);
+      for (const k of keys) {
+        storage.removeItem(k);
+        count++;
       }
-    } catch (err) {
-      console.warn("Sync to cloud error:", err);
     }
 
-    return syncedCount;
+    if (isAuthenticated) {
+      const { deleted } = await api.wipeProjects();
+      return Math.max(count, deleted);
+    }
+
+    return count;
+  }
+
+  static async syncLocalToCloud(): Promise<number> {
+    const storage = getStorage();
+    if (!storage) return 0;
+
+    const sessions: ProjectSession[] = [];
+    for (const [, raw] of getLocalSessionEntries(storage)) {
+      const parsed = parseAIJson<ProjectSession>(raw);
+      if (parsed && parsed.id) {
+        sessions.push(parsed);
+      }
+    }
+
+    if (sessions.length === 0) return 0;
+    const { synced } = await api.syncProjects(sessions);
+    return synced;
   }
 }

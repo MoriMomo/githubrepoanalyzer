@@ -123,9 +123,18 @@ export function generateSimulationBullets(
   if (!isBoilerplate) {
     bullets.push({
       category: "systems",
-      text: drillAnswer
-        ? `Architected ${stack.caches[0] || stack.databases[0] || "backend"} layer caching ${drillAnswer.replace(/^\[[A-D]\]\s*/, "").toLowerCase()}, eliminating redundant database roundtrips on high-frequency routes`
-        : `Architected ${stack.caches[0] || stack.databases[0] || "core"} data layer with structured schema constraints, isolating state mutations from analytical query paths`,
+      text: (() => {
+        if (!drillAnswer) {
+          return `Architected ${stack.caches[0] || stack.databases[0] || "core"} data layer with structured schema constraints, isolating state mutations from analytical query paths`;
+        }
+        const cleanDetail = drillAnswer
+          .replace(/^\[[A-D]\]\s*/, "")
+          .replace(/^[A-Za-z-]+:\s*/, "");
+        const formattedDetail = cleanDetail
+          ? cleanDetail.charAt(0).toLowerCase() + cleanDetail.slice(1)
+          : "read-through caching";
+        return `Architected ${stack.caches[0] || stack.databases[0] || "backend"} layer supporting ${formattedDetail}, eliminating redundant database roundtrips on high-frequency routes`;
+      })(),
       grounding: [
         ...(stack.caches.length > 0 ? stack.caches : stack.databases),
         ...(drillAnswer ? [`Truth Drill: ${drillAnswer.replace(/^\[[A-D]\]\s*/, "")}`] : []),

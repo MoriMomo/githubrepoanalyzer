@@ -77,10 +77,10 @@ export function DefenseCard({ defense }: DefenseCardProps) {
 
           {/* Anticipated Interviewer Question */}
           <div className="space-y-1">
-            <span className="text-xs font-medium text-amber-400 flex items-center gap-1.5">
+            <span className="text-xs font-medium text-warn flex items-center gap-1.5">
               Senior interviewer challenge:
             </span>
-            <div className="p-2.5 rounded-md bg-surface-2/60 border border-border text-text font-medium italic text-xs leading-relaxed font-sans">
+            <div className="p-2.5 rounded-md bg-surface-2/60 border border-border text-text font-medium text-xs leading-relaxed font-sans">
               &ldquo;{defense.question}&rdquo;
             </div>
           </div>
@@ -89,8 +89,8 @@ export function DefenseCard({ defense }: DefenseCardProps) {
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1.5">
-                <MessageSquareCode className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-xs font-medium text-emerald-400">
+                <MessageSquareCode className="w-3.5 h-3.5 stroke-[1.5] text-ok" />
+                <span className="text-xs font-medium text-ok">
                   Verifiable spoken response:
                 </span>
               </div>

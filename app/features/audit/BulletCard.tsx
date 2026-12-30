@@ -111,7 +111,7 @@ export function BulletCard({
       <Card
         variant="default"
         padding="lg"
-        className="space-y-4 rounded-xl border-border hover:border-border-strong transition-all glow-card top-highlight"
+        className="space-y-4 rounded-xl border-border hover:border-border-strong"
       >
         {/* Header Row: Category Badge + Action Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border pb-3">
@@ -242,12 +242,12 @@ export function BulletCard({
             </div>
 
             {/* Evidence & Omission Flags Line */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 pl-4.5">
+            <div className="flex flex-wrap items-center gap-2 pt-1 pl-4">
               {bullet.grounding && bullet.grounding.length > 0 && (
-                <div className="flex items-center gap-1.5 text-[10px] font-mono text-text-dim">
-                  <span className="text-text-muted">Evidence Lineage:</span>
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-text-dim">
+                  <span className="text-text-muted whitespace-nowrap">Evidence Lineage:</span>
                   {bullet.grounding.map((g, idx) => (
-                    <Badge key={`${g}-${idx}`} variant="neutral" size="sm">
+                    <Badge key={`${g}-${idx}`} variant="neutral" size="sm" className="whitespace-normal break-words max-w-full text-left">
                       {g}
                     </Badge>
                   ))}

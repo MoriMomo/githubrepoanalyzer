@@ -19,21 +19,6 @@ export function formatSize(bytes: number): string {
 export const generateUUID = () => crypto.randomUUID();
 
 /**
- * Extracts the text content from a Puter AI chat response, which may be either a
- * plain string or an array of content parts.
- */
-export function extractAIText(content: unknown): string | null {
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
-    const firstText = content.find(
-      (part) => part && typeof part === "object" && typeof (part as { text?: unknown }).text === "string",
-    ) as { text?: string } | undefined;
-    return firstText?.text ?? null;
-  }
-  return null;
-}
-
-/**
  * Parses AI-produced JSON that may be wrapped in Markdown code fences or padded
  * with surrounding prose. Returns the parsed object, or null when nothing
  * parseable is found. Never throws.

@@ -1,56 +1,22 @@
-export type BulletCategory = "systems" | "api" | "reliability";
+import type {
+  BulletCategory,
+  SignalSet,
+  Claim,
+  TruthDrillQuestion,
+  BulletDefense,
+  Bullet,
+  BulletAuditReport,
+} from "@proofcheck/core";
 
-export interface SignalSet {
-  stack: {
-    language: string | null;
-    runtime: string | null;
-    frameworks: string[];
-    databases: string[];
-    caches: string[];
-    externalApis: string[];
-  };
-  presence: {
-    hasDockerfile: boolean;
-    hasCI: boolean;
-    hasTests: boolean;
-    hasMigrations: boolean;
-    hasEnvExample: boolean;
-  };
-  declaredFeatures: string[];
-  rawSource: string;
-}
-
-export interface Claim {
-  id: string;
-  category: BulletCategory;
-  text: string;
-  evidence: string[];
-  status: "grounded" | "needs-drill";
-  drillQuestion?: string;
-  drillAnswer?: string;
-  purged?: boolean;
-}
-
-export interface TruthDrillQuestion {
-  claimId: string;
-  question: string;
-  options?: string[];
-}
-
-export interface BulletDefense {
-  question: string;
-  script: string;
-  codeProof?: string;
-  tradeOffRationale?: string;
-}
-
-export interface Bullet {
-  category: BulletCategory;
-  text: string;
-  grounding: string[];
-  defense: BulletDefense;
-  flags: string[];
-}
+export type {
+  BulletCategory,
+  SignalSet,
+  Claim,
+  TruthDrillQuestion,
+  BulletDefense,
+  Bullet,
+  BulletAuditReport,
+};
 
 export type SessionPhase = "input" | "analysis" | "drill" | "output";
 
@@ -68,4 +34,81 @@ export interface ProjectSession {
   bullets: Bullet[];
   phase: SessionPhase;
   modelUsed?: string;
+}
+
+export type PlanTier = "free" | "pro";
+
+export interface PlanLimits {
+  maxProjects: number | null;
+  maxApiKeys: number;
+  unlimitedSyntheses: boolean;
+  privateRepos: boolean;
+  latexExport: boolean;
+}
+
+export type LlmProvider = "openai" | "gemini" | "anthropic" | "openrouter";
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  name: string;
+  plan: PlanTier;
+  credits: number;
+  hasGithubToken: boolean;
+  llmProvider?: LlmProvider | null;
+  hasLlmApiKey: boolean;
+  projectCount: number;
+  limits: PlanLimits;
+  createdAt: number;
+}
+
+export interface AiStatusResponse {
+  configuredProviders: LlmProvider[];
+  activeSource: "user_key" | "server_env" | "deterministic";
+  defaultModel: string;
+}
+
+export interface AiTestResponse {
+  ok: boolean;
+  engineMode: LlmProvider | "deterministic";
+  model: string;
+  latencyMs: number;
+  error?: string;
+}
+
+export interface UsageEventItem {
+  id: string;
+  action: string;
+  creditsDelta: number;
+  meta: Record<string, unknown> | null;
+  createdAt: number;
+}
+
+export interface BillingEventItem {
+  id: string;
+  provider: string;
+  eventType: string;
+  externalId: string | null;
+  amountCents: number;
+  plan: string;
+  status: string;
+  createdAt: number;
+}
+
+export interface BillingStatusResponse {
+  plan: PlanTier;
+  credits: number;
+  projectCount: number;
+  limits: PlanLimits;
+  stripeConfigured: boolean;
+  billingHistory: BillingEventItem[];
+  recentUsage: UsageEventItem[];
+}
+
+export interface ApiKeySummary {
+  id: string;
+  name: string;
+  keyPrefix: string;
+  lastUsedAt: number | null;
+  createdAt: number;
 }

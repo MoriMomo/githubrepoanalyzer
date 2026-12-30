@@ -61,7 +61,7 @@ export function TruthDrill({
       : 100;
 
   return (
-    <div className="rounded-xl border border-border bg-surface p-5 sm:p-6 space-y-6 glow-card top-highlight">
+    <div className="rounded-xl border border-border bg-surface p-5 sm:p-6 space-y-6">
       {/* Header with Progress Tracker */}
       <div className="border-b border-border pb-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -87,8 +87,8 @@ export function TruthDrill({
         </div>
 
         <div>
-          <h3 className="font-display font-bold text-base sm:text-lg text-text tracking-tight">
-            Lock Down Your Verifiable Technical Trade-Offs
+          <h3 className="font-display font-semibold text-base sm:text-lg text-text tracking-tight">
+            Lock down your verifiable technical trade-offs
           </h3>
           <p className="text-xs text-text-dim leading-relaxed font-sans pt-0.5">
             Senior interviewers challenge arbitrary metrics within 10 seconds. Select the actual pattern you implemented in 1 click, or tag template boilerplate to purge ungrounded claims before bullets are synthesized.
@@ -119,9 +119,9 @@ export function TruthDrill({
                     {q.question}
                   </h4>
                   {matchedClaim && (
-                    <div className="flex items-center gap-1.5 text-[11px] font-mono text-text-dim">
-                      <span className="text-accent/80 font-medium">Target Claim:</span>
-                      <span className="text-text italic bg-bg/50 px-1.5 py-0.5 rounded border border-border truncate max-w-md">
+                    <div className="flex flex-wrap items-baseline gap-1.5 text-[11px] font-mono text-text-dim">
+                      <span className="text-accent font-medium whitespace-nowrap">Target Claim:</span>
+                      <span className="text-text italic bg-bg/50 px-1.5 py-0.5 rounded border border-border break-words">
                         {matchedClaim.text}
                       </span>
                     </div>
@@ -192,7 +192,7 @@ export function TruthDrill({
                   className={`flex items-start gap-3 p-3 rounded-lg border text-xs cursor-pointer transition select-none ${
                     isOther
                       ? "bg-accent/10 border-accent/60 text-text"
-                      : "bg-surface border-border hover:border-slate-600 text-text-dim hover:text-text hover:bg-surface-2"
+                      : "bg-surface border-border hover:border-border-strong text-text-dim hover:text-text hover:bg-surface-2"
                   }`}
                 >
                   <input

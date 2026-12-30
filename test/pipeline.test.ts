@@ -197,13 +197,6 @@ Includes Dockerfile and .github/workflows/deploy.yml.
 
     const { SessionStorageAdapter } = await import("~/lib/storage");
 
-    const mockKV = {
-      get: async () => null,
-      set: async () => true,
-      list: async () => [],
-      delete: async () => true,
-    };
-
     const dummySession: import("~/types").ProjectSession = {
       id: "guest-test-123",
       createdAt: Date.now(),
@@ -221,18 +214,18 @@ Includes Dockerfile and .github/workflows/deploy.yml.
     };
 
     // Anonymous guest (isAuthenticated = false)
-    await SessionStorageAdapter.saveSession(dummySession, mockKV, false);
+    await SessionStorageAdapter.saveSession(dummySession, false);
 
-    const loaded = await SessionStorageAdapter.getSession("guest-test-123", mockKV, false);
+    const loaded = await SessionStorageAdapter.getSession("guest-test-123", false);
     expect(loaded).toBeDefined();
     expect(loaded?.id).toBe("guest-test-123");
     expect(loaded?.sourceRef).toBe("Guest Workspace");
 
-    const sessions = await SessionStorageAdapter.listSessions(mockKV, false);
+    const sessions = await SessionStorageAdapter.listSessions(false);
     expect(sessions.some((s) => s.id === "guest-test-123")).toBe(true);
 
-    await SessionStorageAdapter.deleteSession("guest-test-123", mockKV, false);
-    const afterDelete = await SessionStorageAdapter.getSession("guest-test-123", mockKV, false);
+    await SessionStorageAdapter.deleteSession("guest-test-123", false);
+    const afterDelete = await SessionStorageAdapter.getSession("guest-test-123", false);
     expect(afterDelete).toBeNull();
   });
 });

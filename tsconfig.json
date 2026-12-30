@@ -8,7 +8,8 @@
     "reference/**/*",
     "node_modules",
     "build",
-    "dist"
+    "dist",
+    "dist-server"
   ],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],

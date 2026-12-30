@@ -7,9 +7,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import type { Bullet } from "~/types";
-import { usePuterStore } from "~/lib/puter";
-import { DEFAULT_AI_OPTIONS } from "~/lib/prompts";
-import { extractAIText, parseAIJson } from "~/lib/utils";
+import { api } from "~/lib/api";
 import { Button, Badge, Card, Modal } from "~/components/ui";
 
 export interface MockInterviewModalProps {
@@ -30,7 +28,6 @@ export function MockInterviewModal({
   model,
   onClose,
 }: MockInterviewModalProps) {
-  const { ai } = usePuterStore();
   const [candidateResponse, setCandidateResponse] = useState("");
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
@@ -42,40 +39,15 @@ export function MockInterviewModal({
 
     setIsEvaluating(true);
 
-    const prompt = `You are a cynical, senior technical interviewer at a top infrastructure company.
-You are interviewing a candidate who has this bullet point on their resume:
-"${bullet.text}"
-
-You asked them:
-"${bullet.defense.question}"
-
-The candidate just replied:
-"${candidateResponse}"
-
-EVALUATE the candidate's spoken defense based on strict technical reality:
-1. Did they stay grounded in real mechanisms, or did they invent numbers, fake metrics, or buzzwords?
-2. Is the response technically coherent and defensible?
-3. Assign a verdict: "DEFENSIBLE" (truthful & solid), "NEEDS REFINEMENT" (vague), or "FABRICATION RISK" (invented unmeasured claims).
-
-Return JSON ONLY:
-{
-  "verdict": "DEFENSIBLE" | "NEEDS REFINEMENT" | "FABRICATION RISK",
-  "groundingScore": 8,
-  "feedback": "Concise 1-2 sentence feedback on their answer.",
-  "coachingTip": "One actionable suggestion to sound more natural and truthful."
-}`;
-
     try {
-      const res = await ai.chat(prompt, { ...DEFAULT_AI_OPTIONS, model });
-      const rawText = extractAIText(res?.message?.content);
-      const parsed = parseAIJson<EvaluationResult>(rawText);
-      if (parsed && parsed.verdict) {
-        setEvaluation(parsed);
-      } else {
-        throw new Error("Could not parse interview evaluation response.");
-      }
+      const parsed = await api.aiHotseat(bullet, candidateResponse, model);
+      setEvaluation({
+        verdict: parsed.verdict,
+        groundingScore: parsed.groundingScore,
+        feedback: parsed.feedback,
+        coachingTip: parsed.coachingTip,
+      });
     } catch {
-      // Graceful offline fallback evaluation if Puter AI is offline
       const isTruthful =
         candidateResponse.toLowerCase().includes("redis") ||
         candidateResponse.toLowerCase().includes("postgres") ||

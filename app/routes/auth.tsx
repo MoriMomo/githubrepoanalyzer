@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useLocation, Link } from "react-router";
 import {
-  Lock,
   Loader2,
   ArrowRight,
   ShieldCheck,
@@ -9,174 +8,191 @@ import {
   AlertTriangle,
   UserCheck,
   LogOut,
-  Globe,
   Database,
-  RefreshCw,
+  Code2,
+  Settings,
+  Sparkles,
 } from "lucide-react";
-import { usePuterStore } from "~/lib/puter";
+import { useAuthStore } from "~/lib/auth";
 import { resolveNext } from "~/lib/utils";
-import { Button, Card, Badge, Divider } from "~/components/ui";
+import { Button, Card } from "~/components/ui";
 import { Navbar } from "~/components/layout";
 
 export default function AuthPage() {
-  const { auth, isLoading, puterReady, error, clearError } = usePuterStore();
+  const { user, isAuthenticated, isLoading, error, clearError, login, register, logout } =
+    useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isSigningIn, setIsSigningIn] = useState(false);
 
-  // Default redirect is /app (Main App) if no specific ?next= is specified
+  const [mode, setMode] = useState<"login" | "register">("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const rawDestination = resolveNext(location.search);
   const destination = rawDestination === "/" ? "/app" : rawDestination;
 
-  // Auto-redirect if already authenticated when visiting with a specific redirect request
   useEffect(() => {
-    if (auth.isAuthenticated && location.search.includes("next=")) {
+    if (isAuthenticated && location.search.includes("next=")) {
       navigate(destination, { replace: true });
     }
-  }, [auth.isAuthenticated, navigate, destination, location.search]);
+  }, [isAuthenticated, navigate, destination, location.search]);
 
-  const handleSignIn = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     clearError();
-    setIsSigningIn(true);
+    setLocalError(null);
+    setIsSubmitting(true);
+
     try {
-      await auth.signIn();
-      if (auth.isAuthenticated) {
-        navigate(destination, { replace: true });
+      if (mode === "register") {
+        await register(name.trim(), email.trim(), password);
+      } else {
+        await login(email.trim(), password);
       }
+      navigate(destination, { replace: true });
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : "Authentication failed");
     } finally {
-      setIsSigningIn(false);
+      setIsSubmitting(false);
     }
   };
 
   const handleSignOut = async () => {
     clearError();
-    await auth.signOut();
+    setLocalError(null);
+    await logout();
   };
 
-  const handleProceedToApp = () => {
-    navigate(destination);
-  };
+  const activeError = localError || error;
 
   return (
     <div className="min-h-screen flex flex-col bg-bg text-text">
-      {/* Top Floating Pure Notch Navbar */}
       <Navbar mode="home" />
 
-      {/* Main Login Screen */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 pt-24">
+      <main className="flex-1 flex items-center justify-center p-4 sm:p-6 py-12">
         <div className="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-          {/* Left Column: Product Value Proposition */}
+          {/* Left Column: Open-Core SaaS Value Proposition */}
           <div className="space-y-6 hidden md:block">
             <div className="space-y-3">
-              <Badge variant="accent" size="sm">
-                Decentralized Client Architecture
-              </Badge>
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-text leading-tight">
-                Grounded resume engineering with zero centralized servers.
+              <h1 className="font-display text-3xl font-medium tracking-tight text-text leading-tight">
+                Sync repositories, scan private codebases, and defend every bullet
               </h1>
-              <p className="text-xs text-text-dim leading-relaxed font-sans">
-                Proof runs 100% in your browser. All authentication, private cloud KV storage, and LLM synthesis calls are powered directly through your personal Puter account.
+              <p className="text-sm text-text-dim leading-relaxed font-sans">
+                Powered by our MIT-licensed <code className="font-mono text-accent">@proofcheck/core</code> deterministic engine plus a private cloud workspace for project history, encrypted GitHub PATs, and developer API keys.
               </p>
             </div>
 
-            <div className="space-y-3.5 pt-2">
+            <div className="space-y-4 pt-2">
               <div className="flex items-start gap-3">
-                <div className="p-1.5 rounded-md bg-ok/10 text-ok border border-ok/20 mt-0.5">
-                  <Database className="w-3.5 h-3.5" />
-                </div>
+                <Database className="w-4 h-4 stroke-[1.5] text-text-muted mt-0.5 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-semibold text-text font-display">
-                    Personal Cloud KV Store
+                  <h4 className="text-xs font-medium text-text font-display">
+                    Persistent cloud workspace
                   </h4>
-                  <p className="text-[11px] text-text-dim leading-relaxed font-sans">
-                    Your scanned repositories and bullet history stay in your personal Puter cloud storage.
+                  <p className="text-xs text-text-dim leading-relaxed font-sans">
+                    Projects, Truth Drill answers, and defense playbooks sync across devices.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="p-1.5 rounded-md bg-accent/10 text-accent border border-accent/20 mt-0.5">
-                  <KeyRound className="w-3.5 h-3.5" />
-                </div>
+                <KeyRound className="w-4 h-4 stroke-[1.5] text-text-muted mt-0.5 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-semibold text-text font-display">
-                    Zero Personal API Keys Required
+                  <h4 className="text-xs font-medium text-text font-display">
+                    Private repos &amp; developer API
                   </h4>
-                  <p className="text-[11px] text-text-dim leading-relaxed font-sans">
-                    Access OpenAI GPT-5, Qwen, Claude, and Gemini without provisioning personal API keys or payment cards.
+                  <p className="text-xs text-text-dim leading-relaxed font-sans">
+                    Store an AES-256-GCM encrypted GitHub PAT and issue <code className="font-mono">pk_live_</code> API keys for CI bullet linting.
                   </p>
                 </div>
               </div>
 
               <div className="flex items-start gap-3">
-                <div className="p-1.5 rounded-md bg-warn/10 text-warn border border-warn/20 mt-0.5">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                </div>
+                <ShieldCheck className="w-4 h-4 stroke-[1.5] text-text-muted mt-0.5 shrink-0" />
                 <div>
-                  <h4 className="text-xs font-semibold text-text font-display">
-                    100% Anti-Fabrication Guarantee
+                  <h4 className="text-xs font-medium text-text font-display">
+                    Anti-fabrication guarantee
                   </h4>
-                  <p className="text-[11px] text-text-dim leading-relaxed font-sans">
-                    Deterministic regex parsing and verbatim evidence lineage badges on every bullet point.
+                  <p className="text-xs text-text-dim leading-relaxed font-sans">
+                    Every synthesized bullet passes server-side deterministic grounding before it reaches your screen.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Puter Network Status Pill */}
-            <div className="p-3 rounded-lg bg-surface-2 border border-border flex items-center justify-between text-[11px] font-mono text-text-dim">
+            <div className="p-3 rounded-lg bg-surface border border-border flex items-center justify-between text-xs font-mono text-text-dim">
               <div className="flex items-center gap-2">
-                <Globe className="w-3.5 h-3.5 text-accent" />
-                <span>js.puter.com/v2</span>
+                <Code2 className="w-4 h-4 stroke-[1.5] text-text-muted" />
+                <span className="tabular-nums">5 free AI syntheses included</span>
               </div>
-              <span className="text-ok flex items-center gap-1.5 font-medium">
-                <span className="w-1.5 h-1.5 rounded-full bg-ok" />
-                Direct Client TLS
-              </span>
+              <Link to="/open-source" className="text-accent hover:underline">
+                View MIT core &rarr;
+              </Link>
             </div>
           </div>
 
-          {/* Right Column: Sign In Card */}
+          {/* Right Column: Auth Card */}
           <Card
             variant="default"
             padding="lg"
-            className="space-y-6 border-border shadow-2xl relative bg-surface rounded-xl"
+            className="space-y-6 relative bg-surface rounded-xl"
           >
-            {auth.isAuthenticated ? (
-              /* Already Authenticated View */
+            {isAuthenticated && user ? (
               <div className="space-y-6">
                 <div className="text-center space-y-2">
                   <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-ok/10 border border-ok/30 text-ok mb-1">
                     <UserCheck className="w-6 h-6" />
                   </div>
                   <h2 className="font-display text-xl font-bold tracking-tight text-text">
-                    Connected to Puter
+                    Signed in as {user.name}
                   </h2>
-                  <p className="text-xs text-text-dim font-sans">
-                    You are currently authenticated as:
-                  </p>
+                  <p className="text-xs text-text-dim font-mono">{user.email}</p>
                 </div>
 
-                <div className="p-4 rounded-lg bg-surface-2 border border-border text-center space-y-1">
-                  <span className="text-xs font-mono font-bold text-accent block">
-                    @{auth.user?.username || "authenticated_user"}
-                  </span>
-                  <span className="text-[11px] text-text-dim font-mono block">
-                    Puter Cloud Storage Active
-                  </span>
+                <div className="p-4 rounded-lg bg-surface-2 border border-border flex items-center justify-between text-xs font-mono">
+                  <div>
+                    <span className="text-text-muted block text-xs">Current plan</span>
+                    <span className="text-accent font-medium">{user.plan}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-text-muted block text-xs">Synthesis credits</span>
+                    <span className="text-text font-medium tabular-nums">
+                      {user.plan === "pro" ? "Unlimited" : user.credits}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                   <Button
                     type="button"
                     variant="primary"
                     size="lg"
-                    onClick={handleProceedToApp}
+                    onClick={() => navigate(destination)}
                     className="w-full shadow-md shadow-accent/15"
                   >
                     <span>Continue to Workspace</span>
                     <ArrowRight className="w-4 h-4" />
                   </Button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      to="/settings"
+                      className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-border bg-surface-2 hover:border-border-strong text-xs font-mono text-text-dim hover:text-text transition"
+                    >
+                      <Settings className="w-3.5 h-3.5" />
+                      <span>Settings</span>
+                    </Link>
+                    <Link
+                      to="/pricing"
+                      className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-border bg-surface-2 hover:border-border-strong text-xs font-mono text-accent transition"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>{user.plan === "pro" ? "Pro Plan" : "Upgrade"}</span>
+                    </Link>
+                  </div>
 
                   <Button
                     type="button"
@@ -186,92 +202,152 @@ export default function AuthPage() {
                     className="w-full font-mono text-xs text-text-dim hover:text-flag"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Switch Account / Sign Out</span>
+                    <span>Sign Out</span>
                   </Button>
                 </div>
               </div>
             ) : (
-              /* Unauthenticated View */
-              <div className="space-y-6">
-                <div className="text-center space-y-2">
-                  <div className="inline-flex items-center justify-center w-11 h-11 rounded-lg bg-surface-2 border border-border text-accent font-bold text-base mb-1 font-display">
-                    P
-                  </div>
-                  <h2 className="font-display text-xl font-bold tracking-tight text-text">
-                    Sign In to Proof
+              <div className="space-y-5">
+                <div className="text-center space-y-1.5">
+                  <h2 className="font-display text-xl font-medium tracking-tight text-text">
+                    {mode === "login" ? "Sign in to Proof" : "Create your Proof account"}
                   </h2>
-                  <p className="text-xs text-text-dim font-sans leading-relaxed">
-                    Authenticate via Puter to access your persistent project library and AI synthesis quota.
+                  <p className="text-xs text-text-dim font-sans">
+                    {mode === "login"
+                      ? "Access saved projects, credits, and API keys"
+                      : "Start free with 5 AI syntheses and 3 cloud-synced projects"}
                   </p>
                 </div>
 
-                {/* Error Banner if sign-in failed */}
-                {error && (
-                  <div className="p-3 rounded-lg bg-flag/10 border border-flag/30 text-flag text-xs flex items-start gap-2.5 animate-fade-in">
+                {/* Mode Tabs */}
+                <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-surface-2 border border-border">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("login");
+                      setLocalError(null);
+                    }}
+                    className={`py-1.5 text-xs font-mono rounded-md transition cursor-pointer ${
+                      mode === "login"
+                        ? "bg-surface text-accent font-semibold border border-border shadow-xs"
+                        : "text-text-dim hover:text-text"
+                    }`}
+                  >
+                    Sign In
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("register");
+                      setLocalError(null);
+                    }}
+                    className={`py-1.5 text-xs font-mono rounded-md transition cursor-pointer ${
+                      mode === "register"
+                        ? "bg-surface text-accent font-semibold border border-border shadow-xs"
+                        : "text-text-dim hover:text-text"
+                    }`}
+                  >
+                    Create Account
+                  </button>
+                </div>
+
+                {activeError && (
+                  <div className="p-3 rounded-lg bg-flag/10 border border-flag/30 text-flag text-xs font-mono flex items-start gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <div className="space-y-1 flex-1">
-                      <p className="font-medium">{error}</p>
-                      <button
-                        type="button"
-                        onClick={handleSignIn}
-                        className="text-[11px] underline flex items-center gap-1 hover:opacity-80 cursor-pointer"
-                      >
-                        <RefreshCw className="w-3 h-3" />
-                        <span>Try again</span>
-                      </button>
-                    </div>
+                    <span>{activeError}</span>
                   </div>
                 )}
 
-                <div className="space-y-3">
+                <form onSubmit={handleSubmit} className="space-y-3.5">
+                  {mode === "register" && (
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="auth-name"
+                        className="text-[11px] font-mono text-text-dim block"
+                      >
+                        Full Name
+                      </label>
+                      <input
+                        id="auth-name"
+                        type="text"
+                        required
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Alex Rivera"
+                        className="w-full px-3 py-2 rounded-lg bg-bg border border-border text-xs text-text placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent font-sans"
+                      />
+                    </div>
+                  )}
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="auth-email"
+                      className="text-[11px] font-mono text-text-dim block"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="auth-email"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full px-3 py-2 rounded-lg bg-bg border border-border text-xs text-text placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="auth-password"
+                      className="text-[11px] font-mono text-text-dim block"
+                    >
+                      Password
+                    </label>
+                    <input
+                      id="auth-password"
+                      type="password"
+                      required
+                      minLength={8}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 8 characters"
+                      className="w-full px-3 py-2 rounded-lg bg-bg border border-border text-xs text-text placeholder:text-text-muted focus:outline-none focus:ring-1 focus:ring-accent font-mono"
+                    />
+                  </div>
+
                   <Button
-                    type="button"
+                    type="submit"
                     variant="primary"
                     size="lg"
-                    onClick={handleSignIn}
-                    disabled={isSigningIn || isLoading || !puterReady}
-                    className="w-full shadow-md shadow-accent/15"
+                    disabled={isSubmitting || isLoading}
+                    className="w-full mt-2 shadow-md shadow-accent/15"
                   >
-                    {isSigningIn || isLoading ? (
+                    {isSubmitting ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Authenticating with Puter...</span>
-                      </>
-                    ) : !puterReady ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Initializing Puter.js...</span>
+                        <span>
+                          {mode === "login" ? "Signing in..." : "Creating account..."}
+                        </span>
                       </>
                     ) : (
                       <>
-                        <Lock className="w-4 h-4" />
-                        <span>Sign In with Puter</span>
+                        <span>
+                          {mode === "login" ? "Sign In" : "Create Free Account"}
+                        </span>
+                        <ArrowRight className="w-4 h-4" />
                       </>
                     )}
                   </Button>
+                </form>
 
-                  <Divider label="or" />
-
-                  <Link to="/app" className="block w-full">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="md"
-                      className="w-full font-mono text-xs"
-                    >
-                      <span>Continue as Guest</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Button>
+                <div className="pt-2 border-t border-border text-center">
+                  <Link
+                    to="/project/new"
+                    className="text-[11px] font-mono text-text-dim hover:text-accent transition-colors"
+                  >
+                    Or continue in Guest Mode (local browser storage) &rarr;
                   </Link>
-                </div>
-
-                <div className="p-3.5 rounded-lg bg-surface-2 border border-border text-[11px] text-text-dim space-y-1">
-                  <span className="font-bold text-text font-mono block">
-                    Zero-Backend Privacy Guarantee:
-                  </span>
-                  <p className="leading-relaxed font-sans">
-                    No third-party tracking, cookies, or database servers. When you authenticate with Puter, your browser communicates directly with Puter&rsquo;s cloud service.
-                  </p>
                 </div>
               </div>
             )}

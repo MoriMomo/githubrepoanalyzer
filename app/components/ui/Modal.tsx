@@ -30,27 +30,26 @@ export function Modal({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111318]/45 backdrop-blur-xs">
       <div
         className={cn(
-          "bg-surface border border-border rounded-xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto glow-card top-highlight",
+          "bg-surface border border-border-strong rounded-2xl max-w-2xl w-full p-6 relative max-h-[90vh] overflow-y-auto shadow-2xl",
           className,
         )}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-border pb-3.5">
-          <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-between border-b border-border pb-4">
+          <div className="flex items-center gap-3">
             {icon && (
-              <span className={cn("p-1 rounded-md border", iconClassName)}>
+              <span className={cn("p-1.5 rounded-lg border", iconClassName)}>
                 {icon}
               </span>
             )}
             <div>
-              <h3 className="font-display font-bold text-sm tracking-tight text-text">
+              <h3 className="font-display font-medium text-base text-text">
                 {title}
               </h3>
               {subtitle && (
-                <p className="text-[10px] font-mono text-text-dim">{subtitle}</p>
+                <p className="text-xs font-mono text-text-dim">{subtitle}</p>
               )}
             </div>
           </div>
@@ -58,11 +57,11 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="text-text-dim hover:text-text p-1.5 rounded-md hover:bg-surface-2 transition cursor-pointer"
+            className="text-text-dim hover:text-text p-1.5 rounded-lg hover:bg-surface-2 transition-colors cursor-pointer"
             title="Close modal (Esc)"
             aria-label="Close modal"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 stroke-[1.5]" />
           </button>
         </div>
 

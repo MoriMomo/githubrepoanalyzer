@@ -18,7 +18,7 @@ export function ExportDropdown({
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
         <button
-          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md border border-border bg-surface-2 hover:bg-surface-3 hover:border-border-strong text-text transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+          className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-md border border-border bg-surface-2 hover:bg-surface-3 hover:border-border-strong text-text transition-all duration-150 cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent whitespace-nowrap shrink-0"
           aria-label="Export options"
         >
           <Download className="w-3.5 h-3.5 text-text-dim" />
@@ -48,7 +48,7 @@ export function ExportDropdown({
             className="flex items-center justify-between px-2.5 py-1.5 rounded-md cursor-pointer hover:bg-surface-3 hover:text-text focus:bg-surface-3 outline-none transition-colors"
           >
             <div className="flex items-center gap-2">
-              <FileText className="w-3.5 h-3.5 text-emerald-400" />
+              <FileText className="w-3.5 h-3.5 text-ok" />
               <span>Markdown (.md)</span>
             </div>
           </DropdownMenu.Item>
@@ -70,7 +70,7 @@ export function ExportDropdown({
             className="flex items-center justify-between px-2.5 py-1.5 rounded-md cursor-pointer hover:bg-surface-3 hover:text-text focus:bg-surface-3 outline-none transition-colors"
           >
             <div className="flex items-center gap-2">
-              <FileCode className="w-3.5 h-3.5 text-amber-400" />
+              <FileCode className="w-3.5 h-3.5 text-warn" />
               <span>Structured JSON (.json)</span>
             </div>
           </DropdownMenu.Item>

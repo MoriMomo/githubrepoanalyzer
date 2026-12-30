@@ -1,8 +1,19 @@
-import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Terminal, Copy, Check, Sparkles } from "lucide-react";
-import { Button, Dither, type DitherProps } from "~/components/ui";
+import React, { useRef, useState } from "react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
+import { Terminal, Copy, Check } from "lucide-react";
+import { Button } from "~/components/ui";
+import {
+  BlurText,
+  DecryptedText,
+  DotGrid,
+  Magnet,
+} from "~/components/reactbits";
 import { cn } from "~/lib/utils";
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(useGSAP);
+}
 
 export interface CodeLine {
   num: number;
@@ -13,17 +24,17 @@ export interface CodeLine {
 }
 
 const PROOF_DEMO_CODE: CodeLine[] = [
-  { num: 1, type: "comment", text: "// Real codebase: pkg/worker/pool.go (Redis Stream Worker)" },
-  { num: 2, type: "comment", text: "// Proof AST engine extracts verifiable concurrency signals" },
+  { num: 1, type: "comment", text: "// pkg/worker/pool.go (Redis Stream Worker)" },
+  { num: 2, type: "comment", text: "// Proof extracts verifiable concurrency signals" },
   { num: 3, type: "empty", text: "" },
   {
     num: 4,
     type: "code",
     tokens: [
-      { text: "func ", className: "text-rose-400" },
-      { text: "(p *Pool) ", className: "text-amber-300" },
-      { text: "DispatchJobs", className: "text-emerald-400 font-bold" },
-      { text: "(ctx context.Context) error {", className: "text-zinc-300" },
+      { text: "func ", className: "text-[#fb7185]" },
+      { text: "(p *Pool) ", className: "text-[#fcd34d]" },
+      { text: "DispatchJobs", className: "text-[#6ee7b7] font-medium" },
+      { text: "(ctx context.Context) error {", className: "text-[#cbd5e1]" },
     ],
   },
   {
@@ -31,9 +42,9 @@ const PROOF_DEMO_CODE: CodeLine[] = [
     type: "code",
     indent: true,
     tokens: [
-      { text: "entries, err := p.redis.", className: "text-zinc-400" },
-      { text: "XReadGroup", className: "text-emerald-300 font-semibold" },
-      { text: "(ctx, &redis.XReadGroupArgs{", className: "text-zinc-400" },
+      { text: "entries, err := p.redis.", className: "text-[#94a3b8]" },
+      { text: "XReadGroup", className: "text-[#6ee7b7] font-medium" },
+      { text: "(ctx, &redis.XReadGroupArgs{", className: "text-[#94a3b8]" },
     ],
   },
   {
@@ -41,18 +52,18 @@ const PROOF_DEMO_CODE: CodeLine[] = [
     type: "code",
     indent: true,
     tokens: [
-      { text: "    Group: ", className: "text-zinc-400" },
-      { text: '"billing-workers"', className: "text-amber-300" },
-      { text: ", Streams: []string{", className: "text-zinc-400" },
-      { text: '"jobs:stream"', className: "text-amber-300" },
-      { text: ', ">"}, Count: 50,', className: "text-zinc-400" },
+      { text: "    Group: ", className: "text-[#94a3b8]" },
+      { text: '"billing-workers"', className: "text-[#fcd34d]" },
+      { text: ", Streams: []string{", className: "text-[#94a3b8]" },
+      { text: '"jobs:stream"', className: "text-[#fcd34d]" },
+      { text: ', ">"}, Count: 50,', className: "text-[#94a3b8]" },
     ],
   },
   {
     num: 7,
     type: "code",
     indent: true,
-    tokens: [{ text: "})", className: "text-zinc-400" }],
+    tokens: [{ text: "})", className: "text-[#94a3b8]" }],
   },
   { num: 8, type: "comment", indent: true, text: "// Grounded: 1,500 jobs/sec with sub-10ms dispatch latency" },
   {
@@ -60,15 +71,15 @@ const PROOF_DEMO_CODE: CodeLine[] = [
     type: "code",
     indent: true,
     tokens: [
-      { text: "p.workerPool.", className: "text-zinc-400" },
-      { text: "Submit", className: "text-teal-300 font-semibold" },
-      { text: "(func() { p.executeIdempotentCharge(entries) })", className: "text-zinc-300" },
+      { text: "p.workerPool.", className: "text-[#94a3b8]" },
+      { text: "Submit", className: "text-[#93c5fd] font-medium" },
+      { text: "(func() { p.executeIdempotentCharge(entries) })", className: "text-[#f8fafc]" },
     ],
   },
   {
     num: 10,
     type: "code",
-    tokens: [{ text: "}", className: "text-zinc-400" }],
+    tokens: [{ text: "}", className: "text-[#cbd5e1]" }],
   },
   { num: 11, type: "empty", text: "" },
 ];
@@ -82,6 +93,7 @@ export interface CodeExplanationItem {
   type: string;
   explanation: string;
   bullet: string;
+  redlineRemoved?: string;
   statusBadge: string;
   statusType: "info" | "flag" | "ok";
 }
@@ -89,62 +101,60 @@ export interface CodeExplanationItem {
 const PROOF_EXPLANATIONS: Record<number, CodeExplanationItem> = {
   4: {
     line: 4,
-    stepNumber: "STAGE 1",
-    stepName: "Ingest Repository",
-    shortLabel: "1. Ingest Repo",
-    title: "Raw GitHub CDN Parse",
+    stepNumber: "Stage 1",
+    stepName: "Ingest repository",
+    shortLabel: "1. Ingest",
+    title: "GitHub CDN parse",
     type: "Ingestion",
-    statusBadge: "Scanned: Go 1.22 · Redis v9 (Streams) · Concurrency Dispatcher",
+    statusBadge: "Scanned Go 1.22, Redis v9 Streams, bounded worker pool",
     statusType: "info",
     explanation:
-      "Proof reads your repository manifests and Go source code via raw GitHub CDN without cloning. Detects your real asynchronous worker architecture rather than superficial boilerplate.",
+      "Reads manifests and Go source files via raw GitHub CDN without cloning. Detects real asynchronous worker primitives rather than boilerplate.",
     bullet:
-      "Detected true concurrency implementation: asynchronous worker pool consuming Redis stream 'jobs:stream'.",
+      "Detected asynchronous worker pool consuming Redis stream 'jobs:stream'.",
   },
   5: {
     line: 5,
-    stepNumber: "STAGE 2",
-    stepName: "Strip AI Fluff",
-    shortLabel: "2. Strip AI Fluff",
-    title: "Deterministic AST Audit",
-    type: "Anti-Hallucination",
-    statusBadge: "❌ STRIPPED: 'improved query speed by 40%' (No benchmark harness in repo)",
+    stepNumber: "Stage 2",
+    stepName: "Redline audit",
+    shortLabel: "2. Redline",
+    title: "Deterministic AST audit",
+    type: "Anti-fabrication",
+    redlineRemoved: "improved query speed by 40%",
+    statusBadge: "Stripped unmeasured claim (no benchmark harness in repo)",
     statusType: "flag",
     explanation:
-      "Generic ChatGPT bullets hallucinate fake 40% performance boosts that get junior and mid devs trapped in technical interviews. Proof strips unmeasured claims and anchors to verifiable Redis Streams offsets.",
+      "Generic chatbots invent 40% speedups that collapse in interviews. Proof strips unmeasured claims and anchors to verifiable Redis Streams offsets.",
     bullet:
-      "AI fluff removed. Bounded claim to verifiable Redis stream consumer group offsets without database lock contention.",
+      "Bounded claim to verifiable Redis stream consumer group offsets without database lock contention.",
   },
   9: {
     line: 9,
-    stepNumber: "STAGE 3",
-    stepName: "Defend in Interview",
-    shortLabel: "3. Defend in Interview",
-    title: "Spoken Defense Script",
-    type: "Interview Receipt",
-    statusBadge: "✓ GROUNDED: 1,500 jobs/sec bounded worker pool (pool.go:L9)",
+    stepNumber: "Stage 3",
+    stepName: "Interview defense",
+    shortLabel: "3. Defend",
+    title: "Spoken defense script",
+    type: "Interview receipt",
+    statusBadge: "Grounded receipt: pool.go:L9 (1,500 jobs/sec, sub-10ms dispatch)",
     statusType: "ok",
     explanation:
-      "When the interviewer asks 'Why Redis streams over Kafka?': Explain that Redis Streams provided atomic consumer group offsets with sub-10ms in-memory lookups without Kafka JVM cluster overhead.",
+      "When asked why Redis Streams over Kafka: explain that Redis Streams provided atomic consumer group offsets with sub-10ms in-memory lookups without JVM cluster overhead.",
     bullet:
       "Architected asynchronous worker pool in Go using Redis streams, processing 1,500 jobs/sec with sub-10ms dispatch latency.",
   },
 };
 
 export interface InteractiveCodeHeroProps {
-  badge?: React.ReactNode;
   headline?: React.ReactNode;
   title?: string;
   description?: React.ReactNode;
   subtitle?: string;
   primaryAction?: {
     label: string;
-    href?: string;
     onClick?: () => void;
   };
   secondaryAction?: {
     label: string;
-    href?: string;
     onClick?: () => void;
   };
   trustNotes?: React.ReactNode;
@@ -153,16 +163,13 @@ export interface InteractiveCodeHeroProps {
   explanations?: Record<number, CodeExplanationItem>;
   activeLines?: number[];
   className?: string;
-  ditherProps?: Partial<DitherProps>;
-  showDither?: boolean;
 }
 
 export function InteractiveCodeHero({
-  badge = "Deterministic AST Engine",
   headline,
-  title = "Zero-hallucination code extraction.",
+  title = "Your GitHub repo, proofread for interviews",
   description,
-  subtitle = "Proof inspects your repository tree and package manifests, parses the real concurrency primitives, and anchors every bullet to verbatim code lines.",
+  subtitle = "Proof reads your manifests and source files, strips unmeasured claims, and anchors every resume bullet to exact line receipts.",
   primaryAction,
   secondaryAction,
   trustNotes,
@@ -171,158 +178,188 @@ export function InteractiveCodeHero({
   explanations = PROOF_EXPLANATIONS,
   activeLines = [4, 5, 9],
   className,
-  ditherProps,
-  showDither = false,
 }: InteractiveCodeHeroProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  const receiptBodyRef = useRef<HTMLDivElement>(null);
   const [activeLine, setActiveLine] = useState<number>(5);
   const [isCopied, setIsCopied] = useState(false);
 
+  const { contextSafe } = useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+        tl.from(".hero-stagger", {
+          y: 22,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.08,
+        })
+          .from(
+            ".hero-specimen",
+            {
+              y: 28,
+              opacity: 0,
+              duration: 0.75,
+            },
+            "-=0.45",
+          )
+          .fromTo(
+            ".hero-redline-strike",
+            { scaleX: 0 },
+            { scaleX: 1, duration: 0.45, ease: "power2.out" },
+            "-=0.2",
+          );
+      });
+    },
+    { scope: rootRef },
+  );
+
+  const selectLine = contextSafe((lineNum: number) => {
+    setActiveLine(lineNum);
+    if (receiptBodyRef.current) {
+      gsap.fromTo(
+        receiptBodyRef.current,
+        { opacity: 0.35, y: 6 },
+        { opacity: 1, y: 0, duration: 0.24, ease: "power2.out" },
+      );
+    }
+  });
+
   const handleCopy = () => {
-    const rawText = code.map((c) => c.text ?? c.tokens?.map((t) => t.text).join("") ?? "").join("\n");
-    navigator.clipboard.writeText(rawText).catch(() => { });
+    const rawText = code
+      .map((c) => c.text ?? c.tokens?.map((t) => t.text).join("") ?? "")
+      .join("\n");
+    navigator.clipboard.writeText(rawText).catch(() => {});
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 2000);
   };
 
+  const activeExplanation = explanations[activeLine];
+
   return (
     <section
+      ref={rootRef}
       className={cn(
-        "relative rounded-3xl border border-white/[0.08] bg-[#07090d]/65 backdrop-blur-xl overflow-hidden p-6 sm:p-8 lg:p-10 shadow-2xl glow-card",
-        className
+        "relative overflow-hidden rounded-xl px-2 py-4 sm:px-4 sm:py-8",
+        className,
       )}
     >
-      {/* Background WebGL2 Dither Canvas */}
-      {showDither && (
-        <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <Dither
-            waveColor="#10b981"
-            backgroundColor="transparent"
-            ditherMode="bayer"
-            colorNum={4}
-            pixelSize={2}
-            waveSpeed={0.035}
-            waveFrequency={2.5}
-            waveAmplitude={0.2}
-            contrast={1.0}
-            brightness={-0.15}
-            mouseEffect="reveal"
-            mouseRadius={0.35}
-            mouseStrength={1.2}
-            trail={0.35}
-            clickRipple={true}
-            intro={false}
-            {...ditherProps}
-          />
-        </div>
-      )}
+      {/* Interactive WebGL DotGrid Backdrop with radial dissolve */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hero-dot-mask"
+      >
+        <DotGrid
+          dotSize={3}
+          gap={22}
+          baseColor="#C7C0B3"
+          activeColor="#C83E2B"
+          proximity={130}
+          strength={0.8}
+          glow={0.25}
+          fade={0.18}
+          opacity={0.48}
+          clickShock={false}
+          className="w-full h-full"
+        />
+      </div>
 
-      <div className="relative z-10 max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-        {/* Left Column: Narrative & CTAs */}
+      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        {/* Left Column: Editorial Broadsheet Headline & Active-Voice Actions */}
         <div className="lg:col-span-6 space-y-6">
           <div className="space-y-4">
-            {typeof badge === "string" ? (
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-2 border border-border text-xs font-mono text-accent shadow-xs">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>{badge}</span>
-              </div>
-            ) : (
-              badge
-            )}
+            <div className="hero-stagger">
+              {headline ?? (
+                <h1 aria-label={title}>
+                  <BlurText
+                    text={title}
+                    animateBy="words"
+                    direction="bottom"
+                    trigger="load"
+                    delay={25}
+                    stepDuration={0.22}
+                    blur={3}
+                    distance={8}
+                    className="text-4xl sm:text-5xl lg:text-[3.65rem] font-display font-medium text-text tracking-[-0.025em] leading-[1.03]"
+                  />
+                </h1>
+              )}
+            </div>
 
-            {headline ?? (
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-display font-extrabold text-text tracking-tight leading-[1.12]">
-                {title}
-              </h1>
-            )}
-
-            {description ?? (
-              <p className="text-sm sm:text-base text-text-dim leading-relaxed max-w-xl font-sans">
-                {subtitle}
-              </p>
-            )}
+            <div className="hero-stagger">
+              {description ?? (
+                <p className="text-base sm:text-[17px] text-text-dim leading-relaxed max-w-[52ch] font-sans">
+                  {subtitle}
+                </p>
+              )}
+            </div>
           </div>
 
-          {/* Action CTAs */}
           {(primaryAction || secondaryAction) && (
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="hero-stagger flex flex-wrap items-center gap-3 pt-1">
               {primaryAction && (
-                <Button
-                  size="lg"
-                  variant="primary"
-                  onClick={primaryAction.onClick}
-                  className="font-mono text-xs shadow-md shadow-accent/15 cursor-pointer"
-                >
-                  {primaryAction.label}
-                </Button>
+                <Magnet magnetStrength={2.5} padding={32}>
+                  <Button size="lg" variant="primary" onClick={primaryAction.onClick}>
+                    {primaryAction.label}
+                  </Button>
+                </Magnet>
               )}
               {secondaryAction && (
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  onClick={secondaryAction.onClick}
-                  className="font-mono text-xs cursor-pointer"
-                >
+                <Button size="lg" variant="secondary" onClick={secondaryAction.onClick}>
                   {secondaryAction.label}
                 </Button>
               )}
             </div>
           )}
 
-          {/* Trust Footprint */}
-          {trustNotes && <div className="pt-2">{trustNotes}</div>}
+          {trustNotes && <div className="hero-stagger pt-1">{trustNotes}</div>}
         </div>
 
-        {/* Right Column: Code Terminal */}
-        <div className="lg:col-span-6">
-          <div className="rounded-xl border border-border bg-[#07090d] shadow-2xl overflow-hidden glow-card">
-            {/* Terminal Titlebar */}
-            <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-surface-2/90">
-              <div className="flex items-center gap-2">
-                <div className="flex gap-1.5">
-                  <div className="w-2.5 h-2.5 rounded-full bg-border-strong" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-border-strong" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-border-strong" />
-                </div>
-                <span className="text-xs font-mono text-text-dim flex items-center gap-1.5 ml-2">
-                  <Terminal className="w-3.5 h-3.5 text-accent" />
+        {/* Right Column: Obsidian Spruce Code Specimen fused to Cotton Proof Sheet */}
+        <div className="lg:col-span-6 hero-specimen">
+          <div className="rounded-xl overflow-hidden shadow-[0_1px_2px_rgba(20,29,27,0.06),0_20px_44px_-24px_rgba(20,29,27,0.20)] border border-border-strong">
+            {/* Top Half: Obsidian Spruce Code Workbench */}
+            <div className="bg-[#141D1B] text-[#F4F1EA]">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10">
+                <span className="text-xs font-mono text-[#A9B4B0] flex items-center gap-2">
+                  <Terminal className="w-3.5 h-3.5 stroke-[1.5] text-[#8E9B96]" />
                   <span>{fileName}</span>
                 </span>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="p-1 rounded hover:bg-white/10 text-[#8E9B96] hover:text-[#FAF8F4] transition-colors cursor-pointer"
+                  title="Copy code snippet"
+                >
+                  {isCopied ? (
+                    <Check className="w-3.5 h-3.5 stroke-[1.5] text-[#7DD3B0]" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5 stroke-[1.5]" />
+                  )}
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleCopy}
-                className="p-1 rounded hover:bg-surface text-text-dim hover:text-text transition cursor-pointer"
-                title="Copy snippet"
-              >
-                {isCopied ? (
-                  <Check className="w-3.5 h-3.5 text-accent" />
-                ) : (
-                  <Copy className="w-3.5 h-3.5" />
-                )}
-              </button>
-            </div>
 
-            {/* Code Body with Line Highlights */}
-            <div className="p-4 font-mono text-xs leading-relaxed overflow-x-auto space-y-0.5 bg-[#07090d]">
-              {code.map((line) => {
-                const isHighlight = activeLines.includes(line.num);
-                const isSelected = activeLine === line.num;
-                return (
-                  <div
-                    key={line.num}
-                    onClick={() => isHighlight && setActiveLine(line.num)}
-                    className={cn(
-                      "flex items-center gap-3 px-2 py-0.5 rounded transition-colors group",
-                      isHighlight && "cursor-pointer hover:bg-surface-2",
-                      isSelected && "bg-accent/10 border-l-2 border-accent pl-1.5"
-                    )}
-                  >
-                    <span className="w-5 text-right text-text-dim select-none text-[11px]">
+              <div className="p-4 font-mono text-xs leading-relaxed overflow-x-auto space-y-0.5">
+                {code.map((line) => {
+                  const isHighlight = activeLines.includes(line.num);
+                  const isSelected = activeLine === line.num;
+                  return (
+                    <div
+                      key={line.num}
+                      onClick={() => isHighlight && selectLine(line.num)}
+                      className={cn(
+                        "flex items-center gap-3 px-2 py-0.5 rounded transition-colors",
+                        isHighlight && "cursor-pointer hover:bg-white/[0.06]",
+                        isSelected && "bg-white/[0.09] border-l-2 border-[#E5A89D] pl-1.5",
+                      )}
+                    >
+                    <span className="w-5 text-right text-[#64748b] select-none text-xs tabular-nums">
                       {line.num}
                     </span>
                     <span className={cn(line.indent && "pl-4", "flex-1")}>
                       {line.type === "comment" && (
-                        <span className="text-zinc-400 italic">{line.text}</span>
+                        <span className="text-[#8b93a6]">{line.text}</span>
                       )}
                       {line.type === "code" &&
                         line.tokens?.map((token, idx) => (
@@ -336,91 +373,85 @@ export function InteractiveCodeHero({
                 );
               })}
             </div>
+          </div>
 
-            {/* Proof Drawer: Step-by-Step Workflow Explainer */}
-            <div className="border-t border-border/80 bg-surface/95 backdrop-blur-sm p-4 space-y-3">
-              {/* Workflow Step Tabs */}
-              <div className="flex items-center gap-1.5 p-1 bg-surface-2/80 rounded-lg border border-border/60">
-                {activeLines.map((lineNum) => {
-                  const isSelected = activeLine === lineNum;
-                  const item = explanations[lineNum];
-                  return (
-                    <button
-                      key={lineNum}
-                      type="button"
-                      onClick={() => setActiveLine(lineNum)}
-                      className={`flex-1 py-1.5 px-2 rounded-md text-xs font-mono transition cursor-pointer text-center ${isSelected
-                          ? "bg-bg text-accent font-semibold shadow-xs border border-border/80"
-                          : "text-text-dim hover:text-text"
-                        }`}
-                    >
-                      {item?.shortLabel ?? `Step ${lineNum}`}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Code-to-Bullet Bridge */}
-              <AnimatePresence mode="wait">
-                {explanations[activeLine] && (
-                  <motion.div
-                    key={activeLine}
-                    initial={{ opacity: 0, y: 3 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -3 }}
-                    transition={{ duration: 0.15 }}
-                    className="space-y-2.5 rounded-lg bg-bg/90 border border-border p-3.5"
+          {/* Bottom Half: Printed White Proof Sheet Receipt */}
+          <div className="bg-surface text-text border-t border-border p-4 sm:p-5 space-y-3.5">
+            <div className="flex items-center gap-1 p-1 bg-surface-2 rounded-lg border border-border">
+              {activeLines.map((lineNum) => {
+                const isSelected = activeLine === lineNum;
+                const item = explanations[lineNum];
+                return (
+                  <button
+                    key={lineNum}
+                    type="button"
+                    onClick={() => selectLine(lineNum)}
+                    className={`flex-1 py-1.5 px-2 rounded text-xs font-mono transition-colors cursor-pointer text-center ${
+                      isSelected
+                        ? "bg-surface text-text font-medium shadow-[0_1px_2px_rgba(17,19,24,0.08)]"
+                        : "text-text-dim hover:text-text"
+                    }`}
                   >
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-accent bg-accent/10 px-2 py-0.5 rounded border border-accent/20">
-                          {explanations[activeLine].stepNumber ?? "STEP"}
-                        </span>
-                        <span className="text-accent font-medium">
-                          {explanations[activeLine].stepName ?? `Line ${activeLine}`}
-                        </span>
-                      </div>
-                      <span className="text-text-dim text-[11px] hidden sm:inline">
-                        {explanations[activeLine].title}
-                      </span>
-                    </div>
-
-                    {/* Status Pill */}
-                    {explanations[activeLine].statusBadge && (
-                      <div
-                        className={cn(
-                          "px-2.5 py-1.5 rounded text-[11px] font-mono leading-relaxed border",
-                          explanations[activeLine].statusType === "flag" &&
-                            "bg-red-500/10 text-red-300 border-red-500/25",
-                          explanations[activeLine].statusType === "info" &&
-                            "bg-cyan-500/10 text-cyan-300 border-cyan-500/25",
-                          explanations[activeLine].statusType === "ok" &&
-                            "bg-emerald-500/10 text-emerald-300 border-emerald-500/25"
-                        )}
-                      >
-                        {explanations[activeLine].statusBadge}
-                      </div>
-                    )}
-
-                    <div className="space-y-1">
-                      <div className="text-[10px] font-mono text-text-dim uppercase tracking-wider">
-                        ↳ Output:
-                      </div>
-                      <p className="text-xs text-text font-medium leading-relaxed font-sans">
-                        &ldquo;{explanations[activeLine].bullet}&rdquo;
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-border/60 text-xs text-text-dim leading-relaxed font-sans">
-                      <span className="text-accent font-mono text-[11px] font-semibold">
-                        {activeLine === 9 ? "Spoken Defense Script: " : "How Proof Works: "}
-                      </span>
-                      {explanations[activeLine].explanation}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                    {item?.shortLabel ?? `Line ${lineNum}`}
+                  </button>
+                );
+              })}
             </div>
+
+            {activeExplanation && (
+              <div ref={receiptBodyRef} className="space-y-3">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-accent font-medium">
+                    {activeExplanation.stepNumber}: {activeExplanation.stepName}
+                  </span>
+                  <span className="text-text-muted hidden sm:inline">
+                    {activeExplanation.title}
+                  </span>
+                </div>
+
+                {activeExplanation.redlineRemoved && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-flag/[0.06] border border-flag/20 text-xs font-mono">
+                    <span className="relative inline-block text-flag font-medium">
+                      {activeExplanation.redlineRemoved}
+                      <span className="hero-redline-strike origin-left absolute left-0 right-0 top-1/2 h-[1.5px] bg-flag" />
+                    </span>
+                    <span className="text-[11px] text-flag">stripped (unmeasured)</span>
+                  </div>
+                )}
+
+                {!activeExplanation.redlineRemoved && activeExplanation.statusBadge && (
+                  <div
+                    className={cn(
+                      "px-3 py-2 rounded-lg text-xs font-mono border",
+                      activeExplanation.statusType === "info" &&
+                        "bg-accent/[0.06] text-accent border-accent/20",
+                      activeExplanation.statusType === "ok" &&
+                        "bg-ok/[0.06] text-ok border-ok/20",
+                    )}
+                  >
+                    <DecryptedText
+                      key={`badge-${activeLine}`}
+                      text={activeExplanation.statusBadge}
+                      animateOn="view"
+                      sequential
+                      speed={18}
+                    />
+                  </div>
+                )}
+
+                <p className="text-sm text-text font-medium leading-relaxed font-sans">
+                  &ldquo;{activeExplanation.bullet}&rdquo;
+                </p>
+
+                <p className="pt-2.5 border-t border-border text-xs text-text-dim leading-relaxed font-sans">
+                  <span className="text-text font-medium">
+                    {activeLine === 9 ? "Defense script: " : "Verification: "}
+                  </span>
+                  {activeExplanation.explanation}
+                </p>
+              </div>
+            )}
+          </div>
           </div>
         </div>
       </div>

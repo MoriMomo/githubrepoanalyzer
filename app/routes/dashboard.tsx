@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useLocation } from "react-router";
 import {
   Plus,
   Search,
@@ -7,14 +7,13 @@ import {
   ArrowRight,
   FolderGit2,
   Loader2,
-  Sparkles,
   HelpCircle,
   Calendar,
   Grid,
   List as ListIcon,
   CheckCircle2,
 } from "lucide-react";
-import { usePuterStore } from "~/lib/puter";
+import { useAuthStore } from "~/lib/auth";
 import { generateUUID } from "~/lib/utils";
 import { SessionStorageAdapter } from "~/lib/storage";
 import { Button, Badge, Card, MotionView, Tooltip } from "~/components/ui";
@@ -22,8 +21,9 @@ import { Navbar } from "~/components/layout";
 import type { ProjectSession } from "~/types";
 
 export default function DashboardPage() {
-  const { auth, kv } = usePuterStore();
+  const { user, isAuthenticated } = useAuthStore();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sessions, setSessions] = useState<ProjectSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -32,21 +32,23 @@ export default function DashboardPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const repo = params.get("repo");
+    if (repo) {
+      navigate(`/project/${generateUUID()}?repo=${encodeURIComponent(repo)}`, {
+        replace: true,
+      });
+    }
+  }, [location.search, navigate]);
+
+  useEffect(() => {
     let isCancelled = false;
 
     async function loadSessions() {
       try {
-        const loaded = await SessionStorageAdapter.listSessions(
-          kv,
-          auth.isAuthenticated,
-        );
+        const loaded = await SessionStorageAdapter.listSessions(isAuthenticated);
         if (!isCancelled) {
           setSessions(loaded);
-        }
-
-        // Auto-sync local projects to Puter cloud if user is signed in
-        if (auth.isAuthenticated && kv && !isCancelled) {
-          SessionStorageAdapter.syncLocalToCloud(kv).catch(() => {});
         }
       } catch (err) {
         if (!isCancelled) {
@@ -63,7 +65,7 @@ export default function DashboardPage() {
     return () => {
       isCancelled = true;
     };
-  }, [auth.isAuthenticated, kv]);
+  }, [isAuthenticated]);
 
   const handleCreateNewProject = () => {
     const newId = generateUUID();
@@ -77,7 +79,7 @@ export default function DashboardPage() {
 
     setDeletingId(id);
     try {
-      await SessionStorageAdapter.deleteSession(id, kv, auth.isAuthenticated);
+      await SessionStorageAdapter.deleteSession(id, isAuthenticated);
       setSessions((prev) => prev.filter((s) => s.id !== id));
     } catch (err) {
       console.error("Failed to delete session", err);
@@ -127,32 +129,54 @@ export default function DashboardPage() {
       <Navbar mode="app" />
 
       {/* Main Content */}
-      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-24 pb-12 space-y-6 flex-1">
-        {/* Guest Mode Notice */}
-        {!auth.isAuthenticated && (
-          <div className="flex items-center justify-between gap-3 px-3.5 py-2 rounded-lg border border-border bg-surface text-xs">
-            <div className="flex items-center gap-2 text-text-dim">
-              <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
-              <span>Guest mode: projects are saved locally in this browser.</span>
-            </div>
+      <main className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 space-y-6 flex-1">
+        {/* Account Plan & Guest Mode Notice */}
+        {!isAuthenticated ? (
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-border bg-surface text-xs">
+            <span className="text-text-dim">
+              Guest mode · Projects are saved locally in this browser
+            </span>
             <Link
               to="/login?next=/app"
-              className="text-accent hover:underline font-medium shrink-0 font-mono text-[11px]"
+              className="text-accent hover:underline font-medium shrink-0 font-mono"
             >
               Sign in to sync &rarr;
             </Link>
+          </div>
+        ) : user && (
+          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg border border-border bg-surface text-xs font-mono">
+            <div className="flex items-center gap-2.5 text-text-dim tabular-nums">
+              <Badge variant={user.plan === "pro" ? "ok" : "neutral"} size="sm">
+                {user.plan}
+              </Badge>
+              <span>
+                {user.plan === "pro"
+                  ? "Unlimited projects · Unlimited AI syntheses"
+                  : `${sessions.length}/${user.limits.maxProjects ?? 3} cloud projects · ${user.credits} synthesis credits left`}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <Link to="/settings" className="text-text-dim hover:text-text transition-colors">
+                Settings
+              </Link>
+              {user.plan === "free" && (
+                <Link to="/pricing" className="text-accent hover:underline font-medium">
+                  Upgrade to Pro &rarr;
+                </Link>
+              )}
+            </div>
           </div>
         )}
 
         {/* Dashboard Header */}
         <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold font-display text-text tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-medium font-display text-text tracking-tight">
               Projects
             </h1>
-            <p className="text-xs text-text-dim mt-0.5">
+            <p className="text-xs text-text-dim mt-0.5 tabular-nums">
               {sessions.length === 0
-                ? "Scan repositories to extract signals and generate defensible bullets."
+                ? "Scan repositories to extract signals and generate defensible bullets"
                 : `${sessions.length} ${sessions.length === 1 ? "project" : "projects"} · ${totalBullets} verified ${totalBullets === 1 ? "bullet" : "bullets"}`}
             </p>
           </div>
@@ -161,10 +185,10 @@ export default function DashboardPage() {
             variant="primary"
             size="md"
             onClick={handleCreateNewProject}
-            className="shadow-sm shadow-accent/20 shrink-0"
+            className="shrink-0"
           >
-            <Plus className="w-4 h-4" />
-            <span>New Scan</span>
+            <Plus className="w-4 h-4 stroke-[1.5]" />
+            <span>New scan</span>
           </Button>
         </div>
 
@@ -179,7 +203,7 @@ export default function DashboardPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter name or tech stack..."
+                  placeholder="Filter name or stack"
                   className="w-full pl-8 pr-3 py-1.5 rounded-md bg-surface border border-border text-xs text-text placeholder:text-text-dim focus:outline-none focus:ring-1 focus:ring-accent transition font-mono"
                 />
               </div>
@@ -291,7 +315,7 @@ export default function DashboardPage() {
                     variant="interactive"
                     padding="md"
                     onClick={() => navigate(`/project/${session.id}`)}
-                    className="dashboard-session-item flex flex-col justify-between space-y-4 group relative rounded-lg top-highlight"
+                    className="dashboard-session-item flex flex-col justify-between space-y-4 group relative rounded-xl"
                   >
                     <div className="space-y-2.5">
                       {/* Top Meta Row */}
